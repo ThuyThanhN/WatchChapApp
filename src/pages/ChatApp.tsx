@@ -284,20 +284,20 @@ const ChatApp = () => {
         const history = msg.data;
         if (!Array.isArray(history)) return;
 
+        const me = (localStorage.getItem("username") || "").trim();
+
         const mapped: Message[] = history.map((m: any, index: number) => {
           return {
             id: `${index}`,
-            sender: m.name === CURRENT_USER ? "user" : "other",
+            sender: String(m.name).trim() === me ? "user" : "other",
             name: m.name,
             content: m.mes,
-            timestamp: new Date(m.createAt + "Z").toLocaleTimeString(),
+            timestamp: m.createAt ? new Date(m.createAt.replace(" ", "T") + "Z").toLocaleString("vi-VN") : "",
             type: (m.mes || "").startsWith("http") ? "image" : "text",
           };
         });
 
         mapped.sort((a: any, b: any) => b.id - a.id);
-        mapped.forEach((m: any) => delete (m as any).id);
-
         setMessages(mapped);
       }
 
