@@ -1,6 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import { getSocket, subscribeMessage } from "../services/wsClient";
-import { sendChatToPeople, getUserList, getPeopleChatMes } from "../services/chatApi";
+import {
+  sendChatToPeople,
+  getUserList,
+  getPeopleChatMes,
+} from "../services/chatApi";
 import {
   createRoom,
   sendChatToRoom,
@@ -27,7 +31,7 @@ const ChatApp = () => {
   const searchKeywordRef = useRef<string>("");
 
   // ------- Hàm -----------
-  
+
   // Tạo màu từ tên người dùng
   const colorFromName = (name: string) => {
     let hash = 0;
@@ -53,29 +57,26 @@ const ChatApp = () => {
   const handleSend = () => {
     if (!inputText.trim() || !selected) return;
 
+    const newMessage: Message = {
+      id: Date.now().toString(),
+      sender: "user",
+      name: CURRENT_USER,
+      content: inputText,
+      timestamp: new Date().toISOString(),
+      type: inputText.startsWith("http") ? "image" : "text",
+    };
+
+    // Hiển thị tin nhắn ngay khi nhấn Enter hoặc nhấn nút gửi
+    setMessages((prev) => [...prev, newMessage]);
+
+    // Gửi tin nhắn lên server
     if (selected.type === 1) {
-      // Gửi tin nhắn phòng
       sendChatToRoom(selected.name, inputText);
     } else {
-      // Gửi tin nhắn cá nhân
       sendChatToPeople(selected.name, inputText);
     }
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        sender: "user",
-        content: inputText,
-        timestamp: new Date().toLocaleTimeString(),
-      },
-    ]);
-
     setInputText("");
-    setConversations((prev) => {
-      if (prev.some((c) => c.name === selected.name)) return prev;
-      return [selected, ...prev];
-    });
   };
 
   // Gộp conversation
@@ -250,6 +251,7 @@ const ChatApp = () => {
         alert(msg.mes);
       }
 
+      
       // GET_ROOM_CHAT_MES
       if (msg.event === "GET_ROOM_CHAT_MES") {
         const current = selectedRef.current;
@@ -259,19 +261,15 @@ const ChatApp = () => {
         const history = msg.data.chatData;
         if (!Array.isArray(history)) return;
 
-        const mapped: Message[] = history.map((m: any, index: number) => {
-          return {
-            id: `${index}`,
-            sender: m.name === CURRENT_USER ? "user" : "other",
-            name: m.name,
-            content: m.mes,
-            timestamp: m.createAt,
-            type: m.mes.startsWith("http") ? "image" : "text",
-          };
-        });
-        mapped.sort((a: any, b: any) => b.id - a.id);
+        const mapped: Message[] = history.map((m: any, index: number) => ({
+          id: `${index}`,
+          sender: m.name === CURRENT_USER ? "user" : "other",
+          name: m.name,
+          content: m.mes,
+          timestamp: m.createAt,
+          type: m.mes.startsWith("http") ? "image" : "text",
+        }));
 
-        mapped.forEach((m: any) => delete m.id);
         setMessages(mapped);
       }
 
@@ -279,47 +277,44 @@ const ChatApp = () => {
       if (msg.event === "GET_PEOPLE_CHAT_MES") {
         const current = selectedRef.current;
         if (!current) return;
-        if (current.type !== 0) return;
 
-        const history = msg.data;
-        if (!Array.isArray(history)) return;
+        const me = localStorage.getItem("username");
 
-        const me = (localStorage.getItem("username") || "").trim();
+        const mapped: Message[] = msg.data.map((m: any, index: number) => {
+          const isMine = m.to === current.name;
 
-        const mapped: Message[] = history.map((m: any, index: number) => {
           return {
             id: `${index}`,
-            sender: String(m.name).trim() === me ? "user" : "other",
-            name: m.name,
+            sender: isMine ? "user" : "other",
+            name: isMine ? me! : current.name,
             content: m.mes,
-            timestamp: m.createAt ? new Date(m.createAt.replace(" ", "T") + "Z").toLocaleString("vi-VN") : "",
-            type: (m.mes || "").startsWith("http") ? "image" : "text",
+            timestamp: m.createAt,
+            type: m.mes?.startsWith("http") ? "image" : "text",
           };
         });
 
-        mapped.sort((a: any, b: any) => b.id - a.id);
+        // Sort tin nhắn theo thời gian (từ cũ đến mới)
+        mapped.sort(
+          (a, b) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        );
+
         setMessages(mapped);
       }
 
-      /* SEND_CHAT */
+      // SEND_CHAT
       if (msg.event === "SEND_CHAT") {
         const current = selectedRef.current;
         if (!current) return;
-        if (msg.data.to !== current.name) return;
 
-        const time = Number(msg.data.time);
+        // reload lại lịch sử
+        if (current.type === 0) {
+          getPeopleChatMes(current.name, 1);
+        }
 
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `${time}-${Math.random()}`,
-            sender: msg.data.from === CURRENT_USER ? "user" : "other",
-            name: msg.data.from,
-            content: msg.data.mes,
-            timestamp: msg.createAt,
-            type: msg.data.mes.startsWith("http") ? "image" : "text",
-          },
-        ]);
+        if (current.type === 1) {
+          getRoomChatMes(current.name, 1);
+        }
       }
 
       // CHECK_USER_ONLINE
