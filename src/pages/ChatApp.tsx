@@ -30,7 +30,7 @@ const ChatApp = () => {
   const selectedRef = useRef<Conversation | null>(null);
   const searchKeywordRef = useRef<string>("");
 
-  // ------- Hàm -----------
+
 
   // Tạo màu từ tên người dùng
   const colorFromName = (name: string) => {
@@ -63,7 +63,8 @@ const ChatApp = () => {
       name: CURRENT_USER,
       content: inputText,
       timestamp: new Date().toISOString(),
-      type: inputText.startsWith("http") ? "image" : "text",
+      type: inputText.startsWith("http") ? (inputText.includes(".mp4") ? "video" : "image") : "text",
+
     };
 
     // Hiển thị tin nhắn ngay khi nhấn Enter hoặc nhấn nút gửi
@@ -160,6 +161,27 @@ const ChatApp = () => {
         content: imageUrl,
         timestamp: new Date().toLocaleTimeString(),
         type: "image",
+      },
+    ]);
+  };
+
+  const sendVideoMessage = (videoUrl: string) => {
+    if (!selected) return;
+
+    if (selected.type === 1) {
+      sendChatToRoom(selected.name, videoUrl);
+    } else {
+      sendChatToPeople(selected.name, videoUrl);
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        sender: "user",
+        content: videoUrl,
+        timestamp: new Date().toLocaleTimeString(),
+        type: "video",
       },
     ]);
   };
@@ -267,7 +289,10 @@ const ChatApp = () => {
           name: m.name,
           content: m.mes,
           timestamp: m.createAt,
-          type: m.mes.startsWith("http") ? "image" : "text",
+          type: m.mes.startsWith("http")
+              ? (m.mes.includes(".mp4") ? "video" : "image")
+              : "text"
+          ,
         }));
 
         setMessages(mapped);
@@ -289,7 +314,10 @@ const ChatApp = () => {
             name: isMine ? me! : current.name,
             content: m.mes,
             timestamp: m.createAt,
-            type: m.mes?.startsWith("http") ? "image" : "text",
+            type: m.mes.startsWith("http")
+                ? (m.mes.includes(".mp4") ? "video" : "image")
+                : "text"
+            ,
           };
         });
 
@@ -387,7 +415,7 @@ const ChatApp = () => {
         getAvatarGradient={getAvatarGradient}
         userStatus={userStatus}
         onSendImage={sendImageMessage}
-      />
+       onSendVideo={sendVideoMessage}/>
     </div>
   );
 };

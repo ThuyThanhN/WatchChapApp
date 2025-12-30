@@ -4,5 +4,5 @@ export type Message = {
   content: string;
   timestamp: string;
   name?: string;
-  type?: "text" | "image";
+  type?: "text" | "image" | "video";
 };

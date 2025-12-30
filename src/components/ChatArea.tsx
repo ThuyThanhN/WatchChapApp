@@ -1,11 +1,18 @@
 import "../css/ChatArea.css";
-import { ImageIcon, Send, Menu, MoreVertical, LogOut } from "lucide-react";
+import {
+  ImageIcon,
+  Send,
+  Menu,
+  MoreVertical,
+  LogOut,
+  VideoIcon,
+} from "lucide-react";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/userApi";
 import { useEffect, useState, useRef } from "react";
-import { uploadImage } from "../services/chatApi";
+import {uploadImage, uploadVideo} from "../services/chatApi";
 
 // ✅ Code mới phần trượt
 type Props = {
@@ -21,6 +28,7 @@ type Props = {
   userStatus: boolean | null;
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>;
   onSendImage: (imageUrl: string) => void;
+  onSendVideo: (videoUrl: string) => void;
 };
 
 const ChatArea = ({
@@ -34,10 +42,12 @@ const ChatArea = ({
   getAvatarGradient,
   userStatus,
   onSendImage,
+  onSendVideo,
 }: Props) => {
   const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [openMediaMenu, setOpenMediaMenu] = useState(false);
 
   const handleSelectImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -51,6 +61,16 @@ const ChatArea = ({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+  const handleSelectVideo = async (
+      e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const videoUrl = await uploadVideo(file);
+    onSendVideo(videoUrl);
+  };
+
 
   const handleLogout = () => {
     // 1. Gửi logout lên server
@@ -135,11 +155,20 @@ const ChatArea = ({
 
               <div className={`message-bubble ${m.sender}`}>
                 {/* Nếu là ảnh thì render <img> */}
-                {m.type === "image" ? (
-                  <img src={m.content} className="chat-image" alt="sent-img" />
-                ) : (
-                  <p>{m.content}</p>
+                {m.type === "image" && (
+                    <img src={m.content} className="chat-image" />
                 )}
+
+                {m.type === "video" && (
+                    <video
+                        src={m.content}
+                        className="chat-video"
+                        controls
+                    />
+                )}
+
+                {(!m.type || m.type === "text") && <p>{m.content}</p>}
+
                 <span className="message-time">{m.timestamp}</span>
               </div>
             </div>
@@ -158,6 +187,14 @@ const ChatArea = ({
           onChange={handleSelectImage}
         />
 
+        <input
+            type="file"
+            accept="video/*"
+            hidden
+            id="videoInput"
+            onChange={handleSelectVideo}
+        />
+
         <textarea
           placeholder="Nhập tin nhắn..."
           className="message-input"
@@ -165,12 +202,40 @@ const ChatArea = ({
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={handleKeyDown}
         />
-        <button
-          className="attachment-btn"
-          onClick={() => document.getElementById("imageInput")?.click()}
-        >
-          <ImageIcon size={20} />
-        </button>
+        <div className="media-wrapper">
+          <button
+              className="attachment-btn"
+              onClick={() => setOpenMediaMenu((v) => !v)}
+              title="Gửi ảnh hoặc video"
+          >
+            <ImageIcon size={20}/>
+          </button>
+
+          {openMediaMenu && (
+              <div className="media-menu">
+                <button
+                    onClick={() => {
+                      document.getElementById("imageInput")?.click();
+                      setOpenMediaMenu(false);
+                    }}
+                >
+                  <ImageIcon size={18}/>
+                  <span>Ảnh</span>
+                </button>
+
+                <button
+                    onClick={() => {
+                      document.getElementById("videoInput")?.click();
+                      setOpenMediaMenu(false);
+                    }}
+                >
+                  <VideoIcon size={18}/>
+                  <span>Video</span>
+                </button>
+              </div>
+          )}
+        </div>
+
 
         <button className="send-button" onClick={handleSend}>
           <Send size={20} />
