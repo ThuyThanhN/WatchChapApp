@@ -58,15 +58,13 @@ const Sidebar = ({
             title="Tạo phòng mới"
             src={createRoomLogo}
             alt="Create Room"
-            onClick={() => setShowCreate(!showCreate)}
-          />
+            onClick={() => setShowCreate(!showCreate)}/>
           <img
             title="Tham gia phòng"
             src={joinRoomLogo}
             className="Logo Join Room"
             alt="Join Room"
-            onClick={() => setShowJoin(true)}
-          />
+            onClick={() => setShowJoin(true)}/>
         </div>
       </div>
 
