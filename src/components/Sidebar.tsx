@@ -202,7 +202,7 @@ const Sidebar = ({
       <div className="conversation-list">
         {conversations.map((c) => (
           <div
-            key={c.name}
+            key={`${c.type}-${c.name}`}
             className={`conversation-item ${
               selected?.name === c.name ? "active" : ""
             }`}

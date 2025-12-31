@@ -4,6 +4,23 @@
   box-sizing: border-box;
 }
 
+.sticker-img {
+  max-width: 120px;
+  border-radius: 8px;
+}
+
+/* Popup sticker */
+.sticker-popup {
+  position: absolute;
+  bottom: 70px; /* nổi lên trên input */
+  right: 16px;
+  width: 320px;
+  height: 400px;
+  z-index: 200;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .main-content {
   flex: 1;
   display: flex;

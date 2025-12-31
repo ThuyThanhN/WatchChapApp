@@ -1,11 +1,12 @@
 import "../css/ChatArea.css";
-import {ImageIcon, Send, Menu,MoreVertical, LogOut, VideoIcon,} from "lucide-react";
+import { ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon, } from "lucide-react";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/userApi";
 import { useEffect, useState, useRef } from "react";
-import {uploadImage, uploadVideo} from "../services/chatApi";
+import { uploadImage, uploadVideo } from "../services/chatApi";
+import StickerPicker from "../components/StickerPicker";
 
 type Props = {
   selected: Conversation | null;
@@ -21,6 +22,7 @@ type Props = {
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>;
   onSendImage: (imageUrl: string) => void;
   onSendVideo: (videoUrl: string) => void;
+  onSendSticker: (url: string) => void;
 };
 
 const ChatArea = ({
@@ -35,11 +37,36 @@ const ChatArea = ({
   userStatus,
   onSendImage,
   onSendVideo,
+  onSendSticker,
 }: Props) => {
   const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [openMediaMenu, setOpenMediaMenu] = useState(false);
+  const [showSticker, setShowSticker] = useState(false);
+
+  // Định dạng thời gian
+  const formatTime = (ts: number) => {
+    const date = new Date(ts);
+    const now = new Date();
+
+    const isToday = date.toDateString() === now.toDateString();
+
+    const yesterday = new Date();
+    yesterday.setDate(now.getDate() - 1);
+
+    const isYesterday = date.toDateString() === yesterday.toDateString();
+
+    const time = date.toLocaleTimeString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    if (isToday) return `Hôm nay ${time}`;
+    if (isYesterday) return `Hôm qua ${time}`;
+
+    return `${date.toLocaleDateString("vi-VN")} ${time}`;
+  };
 
   // Gửi ảnh
   const handleSelectImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,15 +101,23 @@ const ChatArea = ({
       {selected && (
         <header className="chat-header">
           <div className="header-left">
-            <button className="menu-button"
-                    onClick={() => setSidebarOpen(true)}>
+            <button
+              className="menu-button"
+              onClick={() => setSidebarOpen(true)}
+            >
               <Menu size={20} />
             </button>
 
             <div className="header-user">
-              <div className="avatar-small"
-                   style={{ backgroundImage: getAvatarGradient(selected.color) }}>
-                {selected.type === 1 ? (<i className="fa-solid fa-users"></i>) : (selected.name[0].toUpperCase())}
+              <div
+                className="avatar-small"
+                style={{ backgroundImage: getAvatarGradient(selected.color) }}
+              >
+                {selected.type === 1 ? (
+                  <i className="fa-solid fa-users"></i>
+                ) : (
+                  selected.name[0].toUpperCase()
+                )}
               </div>
             </div>
 
@@ -91,15 +126,22 @@ const ChatArea = ({
               <h2>{selected.name}</h2>
               {/* Trạng thái người dùng */}
               {selected?.type === 0 && userStatus !== null && (
-                <div className={userStatus ? "user-status online" : "user-status offline"}>
+                <div
+                  className={
+                    userStatus ? "user-status online" : "user-status offline"
+                  }
+                >
                   {userStatus ? "Đang hoạt động" : "Ngoại tuyến"}
-                </div> )}
+                </div>
+              )}
             </div>
           </div>
           <div className="header-right">
-            <button className="menu-button"
-                    onClick={() => setOpenMenu(!openMenu)}>
-              <MoreVertical size={20}/>
+            <button
+              className="menu-button"
+              onClick={() => setOpenMenu(!openMenu)}
+            >
+              <MoreVertical size={20} />
             </button>
 
             {openMenu && (
@@ -118,51 +160,115 @@ const ChatArea = ({
         {messages.map((m) => (
           <div key={m.id} className={`message-row ${m.sender}`}>
             <div className="message-content">
-              <p className="sender-name"> {m.sender === "user" ? "Bạn" : m.name}</p>
+              <p className="sender-name">
+                {" "}
+                {m.sender === "user" ? "Bạn" : m.name}
+              </p>
 
               <div className={`message-bubble ${m.sender}`}>
                 {/* Ảnh */}
-                {m.type === "image" && (<img src={m.content} className="chat-image" />)}
+                {m.type === "image" && (
+                  <img src={m.content} className="chat-image" />
+                )}
                 {/* Video */}
-                {m.type === "video" && (<video src={m.content} className="chat-video" controls/>)}
+                {m.type === "video" && (
+                  <video src={m.content} className="chat-video" controls />
+                )}
+
+                {m.type === "sticker" && (
+                  <img src={m.content} className="sticker-img" />
+                )}
 
                 {(!m.type || m.type === "text") && <p>{m.content}</p>}
 
-                <span className="message-time">{m.timestamp}</span>
+                <span className="message-time">{formatTime(m.timestamp)}</span>
               </div>
             </div>
           </div>
         ))}
-          <div ref={bottomRef} />
+        <div ref={bottomRef} />
       </div>
 
       {/* Input */}
       <div className="input-area">
-        <input type="file" accept="image/*" hidden id="imageInput" onChange={handleSelectImage}/>
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          id="imageInput"
+          onChange={handleSelectImage}
+        />
 
-        <input type="file" accept="video/*" hidden id="videoInput" onChange={handleSelectVideo} />
+        <input
+          type="file"
+          accept="video/*"
+          hidden
+          id="videoInput"
+          onChange={handleSelectVideo}
+        />
 
-        <textarea placeholder="Nhập tin nhắn..." className="message-input"
-                  value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={handleKeyDown}/>
+        <textarea
+          placeholder="Nhập tin nhắn..."
+          className="message-input"
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          onKeyDown={handleKeyDown}
+        />
+
         <div className="media-wrapper">
-          <button  className="attachment-btn" onClick={() => setOpenMediaMenu((v) => !v)} title="Gửi ảnh hoặc video">
-            <ImageIcon size={20}/>
+          <button
+            className="attachment-btn"
+            onClick={() => setOpenMediaMenu((v) => !v)}
+            title="Gửi ảnh hoặc video"
+          >
+            <ImageIcon size={20} />
           </button>
 
           {openMediaMenu && (
-              <div className="media-menu">
-                <button onClick={() => { document.getElementById("imageInput")?.click(); setOpenMediaMenu(false);}}>
-                  <ImageIcon size={18}/>
-                  <span>Ảnh</span>
-                </button>
+            <div className="media-menu">
+              <button
+                onClick={() => {
+                  document.getElementById("imageInput")?.click();
+                  setOpenMediaMenu(false);
+                }}
+              >
+                <ImageIcon size={18} />
+                <span>Ảnh</span>
+              </button>
 
-                <button onClick={() => { document.getElementById("videoInput")?.click(); setOpenMediaMenu(false); }}>
-                  <VideoIcon size={18}/>
-                  <span>Video</span>
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  document.getElementById("videoInput")?.click();
+                  setOpenMediaMenu(false);
+                }}
+              >
+                <VideoIcon size={18} />
+                <span>Video</span>
+              </button>
+            </div>
           )}
         </div>
+
+        <button
+          className="attachment-btn"
+          onClick={() => setShowSticker(!showSticker)}
+        >
+          <i
+            className="fa-regular fa-face-laugh-beam"
+            style={{ fontSize: "20px" }}
+          ></i>
+        </button>
+
+        {showSticker && (
+          <div className="sticker-popup">
+            <StickerPicker
+              onSelect={(url) => {
+                onSendSticker(url);
+                setShowSticker(false);
+              }}
+            />
+          </div>
+        )}
 
         <button className="send-button" onClick={handleSend}>
           <Send size={20} />
