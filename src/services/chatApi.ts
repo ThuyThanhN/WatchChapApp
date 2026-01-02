@@ -25,25 +25,6 @@ export function sendChatToPeople(to: string, mes: string) {
   });
 }
 
-// Gửi ảnh
-export async function uploadImage(file: File): Promise<string> {
-  const form = new FormData();
-  form.append("file", file);
-  form.append("upload_preset", "upload_image");
-  form.append("cloud_name", "dhfjendel");
-
-  const res = await fetch(
-    "https://api.cloudinary.com/v1_1/dhfjendel/image/upload",
-    {
-      method: "POST",
-      body: form,
-    }
-  );
-
-  const data = await res.json();
-
-  return data.secure_url;
-}
 // Lấy lịch sử tin nhắn riêng
 export function getPeopleChatMes(name: string, page = 1) {
   sendJson({
@@ -57,10 +38,50 @@ export function getPeopleChatMes(name: string, page = 1) {
     },
   });
 }
+
+// Gửi ảnh
+export async function uploadImage(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("upload_preset", "upload_image");
+  form.append("cloud_name", "dhfjendel");
+
+  const res = await fetch(
+      "https://api.cloudinary.com/v1_1/dhfjendel/image/upload",
+      {
+        method: "POST",
+        body: form,
+      }
+  );
+
+  const data = await res.json();
+
+  return data.secure_url;
+}
+
 // gửi video
 export async function uploadVideo(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
+  form.append("upload_preset", "upload_video");
+  form.append("cloud_name", "dhfjendel");
+
+  const res = await fetch(
+      "https://api.cloudinary.com/v1_1/dhfjendel/video/upload",
+      {
+        method: "POST",
+        body: form,
+      }
+  );
+
+  const data = await res.json();
+  return data.secure_url;
+}
+
+// Gửi ghi âm
+export async function uploadVoice(blob: Blob): Promise<string> {
+  const form = new FormData();
+  form.append("file", blob);
   form.append("upload_preset", "upload_video");
   form.append("cloud_name", "dhfjendel");
 

@@ -223,6 +223,27 @@ const ChatApp = () => {
       },
     ]);
   };
+// Gửi voice
+  const sendVoiceMessage = (voiceUrl: string) => {
+    if (!selected) return;
+
+    if (selected.type === 1) {
+      sendChatToRoom(selected.name, voiceUrl);
+    } else {
+      sendChatToPeople(selected.name, voiceUrl);
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        sender: "user",
+        content: voiceUrl,
+        timestamp: Date.now(),
+        type: "voice",
+      },
+    ]);
+  };
 
   // ------- useEffect -----------
 
@@ -393,10 +414,17 @@ const ChatApp = () => {
               type = "sticker";
             } else if (m.mes.endsWith(".mp4")) {
               type = "video";
+            } else if (
+                m.mes.endsWith(".webm") ||
+                m.mes.endsWith(".wav") ||
+                m.mes.endsWith(".mp3")
+            ) {
+              type = "voice";
             } else {
               type = "image";
             }
           }
+
 
           return {
             id: `${index}`,
@@ -504,6 +532,7 @@ const ChatApp = () => {
         onSendImage={sendImageMessage}
         onSendVideo={sendVideoMessage}
         onSendSticker={sendSticker}
+        onSendVoice={sendVoiceMessage}
       />
     </div>
   );

@@ -429,6 +429,15 @@
     width: 32px;
     height: 32px;
   }
+  .chat-audio {
+    width: 220px;
+    margin-top: 6px;
+  }
+  .attachment-btn.recording {
+    background: red;
+    color: white;
+  }
+
 
   .send-button {
     width: 32px;
