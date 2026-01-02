@@ -1,0 +1,28 @@
+.sticker-wrapper {
+  width: 320px;
+  height: 420px;
+  background: var(--wc-white);
+  border-radius: 12px;
+}
+
+.sticker-categories {
+  display: flex;
+  overflow-x: auto;
+  padding: 8px;
+  gap: 6px;
+  border-bottom: 1px solid var(--wc-cream);
+}
+
+.sticker-categories button {
+  border: none;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: var(--wc-cream);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sticker-categories button.active {
+  background: var(--wc-primary-foreground);
+  color: var(--wc-cream);
+}

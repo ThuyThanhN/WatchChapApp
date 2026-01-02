@@ -1,6 +1,6 @@
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-
+  --wc-white: #ffffff;
   --wc-primary: #163e67;
   --wc-primary-soft: #68aea6;
   --wc-hero-dark: #084a52;
@@ -11,4 +11,5 @@
   --wc-shadow-soft: 0 24px 60px rgba(0, 0, 0, 0.18);
   --wc-online: #31c55f;
   --wc-offline: #999999;
+  --wc-primary-foreground: #3b82f6;
 }

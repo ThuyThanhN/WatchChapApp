@@ -1,16 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { getSocket, subscribeMessage } from "../services/wsClient";
-import {
-  sendChatToPeople,
-  getUserList,
-  getPeopleChatMes,
-} from "../services/chatApi";
-import {
-  createRoom,
-  sendChatToRoom,
-  joinRoom,
-  getRoomChatMes,
-} from "../services/roomApi";
+import { sendChatToPeople, getUserList, getPeopleChatMes,} from "../services/chatApi";
+import { createRoom, sendChatToRoom, joinRoom, getRoomChatMes, } from "../services/roomApi";
 import { checkUser, checkUserExist } from "../services/userApi";
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
@@ -30,7 +21,10 @@ const ChatApp = () => {
   const selectedRef = useRef<Conversation | null>(null);
   const searchKeywordRef = useRef<string>("");
 
-
+    const toLocalTime = (time: string) => {
+    const date = new Date(time);
+    return date.getTime() + 7 * 60 * 60 * 1000;
+  };
 
   // Tạo màu từ tên người dùng
   const colorFromName = (name: string) => {
@@ -57,14 +51,35 @@ const ChatApp = () => {
   const handleSend = () => {
     if (!inputText.trim() || !selected) return;
 
+    // const newMessage: Message = {
+    //   id: Date.now().toString(),
+    //   sender: "user",
+    //   name: CURRENT_USER,
+    //   content: inputText,
+    //   timestamp: new Date().toISOString(),
+    //   type: inputText.startsWith("http") ? (inputText.includes(".mp4") ? "video" : "image") : "text",
+
+    // };
+
+    let messageType: Message["type"] = "text";
+
+    if (inputText.startsWith("http")) {
+      if (inputText.includes("giphy.com")) {
+        messageType = "sticker";
+      } else if (inputText.endsWith(".mp4")) {
+        messageType = "video";
+      } else {
+        messageType = "image";
+      }
+    }
+
     const newMessage: Message = {
       id: Date.now().toString(),
       sender: "user",
       name: CURRENT_USER,
       content: inputText,
-      timestamp: new Date().toISOString(),
-      type: inputText.startsWith("http") ? (inputText.includes(".mp4") ? "video" : "image") : "text",
-
+      timestamp: Date.now(),
+      type: messageType,
     };
 
     // Hiển thị tin nhắn ngay khi nhấn Enter hoặc nhấn nút gửi
@@ -159,12 +174,13 @@ const ChatApp = () => {
         id: Date.now().toString(),
         sender: "user",
         content: imageUrl,
-        timestamp: new Date().toLocaleTimeString(),
+        timestamp: Date.now(),
         type: "image",
       },
     ]);
   };
 
+  // Gửi video
   const sendVideoMessage = (videoUrl: string) => {
     if (!selected) return;
 
@@ -180,8 +196,30 @@ const ChatApp = () => {
         id: Date.now().toString(),
         sender: "user",
         content: videoUrl,
-        timestamp: new Date().toLocaleTimeString(),
+        timestamp: Date.now(),
         type: "video",
+      },
+    ]);
+  };
+
+  // Gửi sticker
+  const sendSticker = (stickerUrl: string) => {
+    if (!selected) return;
+
+    if (selected.type === 1) {
+      sendChatToRoom(selected.name, stickerUrl);
+    } else {
+      sendChatToPeople(selected.name, stickerUrl);
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        sender: "user",
+        content: stickerUrl,
+        timestamp: Date.now(),
+        type: "sticker",
       },
     ]);
   };
@@ -273,7 +311,6 @@ const ChatApp = () => {
         alert(msg.mes);
       }
 
-      
       // GET_ROOM_CHAT_MES
       if (msg.event === "GET_ROOM_CHAT_MES") {
         const current = selectedRef.current;
@@ -283,17 +320,41 @@ const ChatApp = () => {
         const history = msg.data.chatData;
         if (!Array.isArray(history)) return;
 
-        const mapped: Message[] = history.map((m: any, index: number) => ({
-          id: `${index}`,
-          sender: m.name === CURRENT_USER ? "user" : "other",
-          name: m.name,
-          content: m.mes,
-          timestamp: m.createAt,
-          type: m.mes.startsWith("http")
-              ? (m.mes.includes(".mp4") ? "video" : "image")
-              : "text"
-          ,
-        }));
+        // const mapped: Message[] = history.map((m: any, index: number) => ({
+        //   id: `${index}`,
+        //   sender: m.name === CURRENT_USER ? "user" : "other",
+        //   name: m.name,
+        //   content: m.mes,
+        //   timestamp: m.createAt,
+        //   type: m.mes.startsWith("http")
+        //     ? m.mes.includes(".mp4")
+        //       ? "video"
+        //       : "image"
+        //     : "text",
+        // }));
+
+        const mapped: Message[] = history.map((m: any, index: number) => {
+          let type: Message["type"] = "text";
+
+          if (m.mes?.startsWith("http")) {
+            if (m.mes.includes("giphy.com")) {
+              type = "sticker";
+            } else if (m.mes.endsWith(".mp4")) {
+              type = "video";
+            } else {
+              type = "image";
+            }
+          }
+
+          return {
+            id: `${index}`,
+            sender: m.name === CURRENT_USER ? "user" : "other",
+            name: m.name,
+            content: m.mes,
+            timestamp: toLocalTime(m.createAt),
+            type,
+          };
+        });
 
         setMessages(mapped);
       }
@@ -305,19 +366,45 @@ const ChatApp = () => {
 
         const me = localStorage.getItem("username");
 
+        // const mapped: Message[] = msg.data.map((m: any, index: number) => {
+        //   const isMine = m.to === current.name;
+
+        //   return {
+        //     id: `${index}`,
+        //     sender: isMine ? "user" : "other",
+        //     name: isMine ? me! : current.name,
+        //     content: m.mes,
+        //     timestamp: m.createAt,
+        //     type: m.mes.startsWith("http")
+        //       ? m.mes.includes(".mp4")
+        //         ? "video"
+        //         : "image"
+        //       : "text",
+        //   };
+        // });
+
         const mapped: Message[] = msg.data.map((m: any, index: number) => {
           const isMine = m.to === current.name;
+
+          let type: Message["type"] = "text";
+
+          if (m.mes?.startsWith("http")) {
+            if (m.mes.includes("giphy.com")) {
+              type = "sticker";
+            } else if (m.mes.endsWith(".mp4")) {
+              type = "video";
+            } else {
+              type = "image";
+            }
+          }
 
           return {
             id: `${index}`,
             sender: isMine ? "user" : "other",
             name: isMine ? me! : current.name,
             content: m.mes,
-            timestamp: m.createAt,
-            type: m.mes.startsWith("http")
-                ? (m.mes.includes(".mp4") ? "video" : "image")
-                : "text"
-            ,
+            timestamp: toLocalTime(m.createAt),
+            type,
           };
         });
 
@@ -415,7 +502,9 @@ const ChatApp = () => {
         getAvatarGradient={getAvatarGradient}
         userStatus={userStatus}
         onSendImage={sendImageMessage}
-       onSendVideo={sendVideoMessage}/>
+        onSendVideo={sendVideoMessage}
+        onSendSticker={sendSticker}
+      />
     </div>
   );
 };
