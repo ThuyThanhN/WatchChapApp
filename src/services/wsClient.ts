@@ -3,14 +3,20 @@ let socket: WebSocket | null = null;
 
 type message = (data: any) => void;
 let subscriber: message | null = null;
+let isLoading = false;
+
 // Load khi socket chưa mở
 let loadingListener: ((loading: boolean) => void) | null = null;
 
 export function subscribeSocketLoading(cb: (loading: boolean) => void) {
   loadingListener = cb;
+
+  // 🔥 QUAN TRỌNG: gửi trạng thái hiện tại ngay lập tức
+  cb(isLoading);
 }
 
-function setLoading(v: boolean) {
+export function setLoading(v: boolean) {
+  isLoading = v;
   if (loadingListener) loadingListener(v);
 }
 
@@ -105,18 +111,19 @@ export function sendJson(obj: any) {
     ws.send(payload);
     return;
   }
-  if(ws.readyState === WebSocket.CONNECTING) {
+  if (ws.readyState === WebSocket.CONNECTING) {
     ws.addEventListener(
-        "open",
-        () => {
-          ws.send(payload);
-        },
-        { once: true }
+      "open",
+      () => {
+        ws.send(payload);
+      },
+      { once: true }
     );
     return;
   }
-    console.warn("Socket chưa OPEN, trạng thái:", ws.readyState);
+  console.warn("Socket chưa OPEN, trạng thái:", ws.readyState);
 }
+
 // Đóng socket
 export function closeSocket() {
   if (socket) {

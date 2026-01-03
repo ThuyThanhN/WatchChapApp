@@ -1,16 +1,29 @@
 import { useEffect, useState, useRef } from "react";
 import { getSocket, subscribeMessage } from "../services/wsClient";
-import { sendChatToPeople, getUserList, getPeopleChatMes,} from "../services/chatApi";
-import { createRoom, sendChatToRoom, joinRoom, getRoomChatMes, } from "../services/roomApi";
+import {
+  sendChatToPeople,
+  getUserList,
+  getPeopleChatMes,
+} from "../services/chatApi";
+import {
+  createRoom,
+  sendChatToRoom,
+  joinRoom,
+  getRoomChatMes,
+} from "../services/roomApi";
 import { checkUser, checkUserExist } from "../services/userApi";
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
-
-const CURRENT_USER = localStorage.getItem("username") || "";
+import { ref, set, onValue, remove } from "firebase/database";
+import { db } from "../services/firebase";
+import VoiceCall from "../components/VoiceCall";
 
 const ChatApp = () => {
+  const [currentUser, setCurrentUser] = useState(
+    localStorage.getItem("username") || ""
+  );
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -21,7 +34,14 @@ const ChatApp = () => {
   const selectedRef = useRef<Conversation | null>(null);
   const searchKeywordRef = useRef<string>("");
 
-    const toLocalTime = (time: string) => {
+  const [calling, setCalling] = useState(false);
+  const [callChannel, setCallChannel] = useState("");
+  const [isIncomingCall, setIsIncomingCall] = useState(false);
+  const [incomingCallerName, setIncomingCallerName] = useState("");
+  const [currentCall, setCurrentCall] = useState("");
+  const safe = (s: string) => s.replace(/[^a-zA-Z0-9]/g, "_");
+
+  const toLocalTime = (time: string) => {
     const date = new Date(time);
     return date.getTime() + 7 * 60 * 60 * 1000;
   };
@@ -76,7 +96,7 @@ const ChatApp = () => {
     const newMessage: Message = {
       id: Date.now().toString(),
       sender: "user",
-      name: CURRENT_USER,
+      name: currentUser,
       content: inputText,
       timestamp: Date.now(),
       type: messageType,
@@ -93,27 +113,6 @@ const ChatApp = () => {
     }
 
     setInputText("");
-  };
-
-  // Gộp conversation
-  const mergeConversations = (
-    feList: Conversation[],
-    beList: Conversation[]
-  ) => {
-    const map = new Map<string, Conversation>();
-
-    feList.forEach((c) => {
-      map.set(`${c.type}-${c.name}`, c);
-    });
-
-    beList.forEach((c) => {
-      const key = `${c.type}-${c.name}`;
-      if (!map.has(key)) {
-        map.set(key, c);
-      }
-    });
-
-    return Array.from(map.values());
   };
 
   // Xử lý tìm kiếm theo tên user
@@ -223,7 +222,8 @@ const ChatApp = () => {
       },
     ]);
   };
-// Gửi voice
+
+  // Gửi voice
   const sendVoiceMessage = (voiceUrl: string) => {
     if (!selected) return;
 
@@ -245,7 +245,117 @@ const ChatApp = () => {
     ]);
   };
 
+  // Hàm chấp nhận cuộc gọi
+  const handleAcceptCall = () => {
+    const callerSafe = safe(incomingCallerName);
+    const me = safe(currentUser);
+
+    set(ref(db, `calls/${callerSafe}`), {
+      from: incomingCallerName,
+      to: currentUser,
+      channel: callChannel,
+      status: "accepted",
+      createdAt: Date.now(),
+    });
+
+    remove(ref(db, `calls/${me}`));
+    setIsIncomingCall(false);
+  };
+
+  // Hàm từ chối cuộc gọi
+  const handleRejectCall = () => {
+    const callerSafe = safe(incomingCallerName);
+    const me = safe(currentUser);
+
+    set(ref(db, `calls/${callerSafe}`), {
+      from: incomingCallerName,
+      to: currentUser,
+      channel: callChannel,
+      status: "ended",
+      createdAt: Date.now(),
+    });
+
+    remove(ref(db, `calls/${me}`));
+
+    setCalling(false);
+    setIsIncomingCall(false);
+    setCurrentCall(""); // reset
+  };
+
+  // Hàm kết thúc cuộc gọi
+  const handleEndCall = () => {
+    const me = safe(currentUser);
+
+    const otherPerson = currentCall || selected?.name;
+
+    if (otherPerson) {
+      const otherSafe = safe(otherPerson);
+
+      // Gửi thông báo kết thúc đến người kia
+      set(ref(db, `calls/${otherSafe}`), {
+        from: currentUser,
+        to: otherPerson,
+        channel: callChannel,
+        status: "ended",
+        createdAt: Date.now(),
+      });
+    }
+
+    // Xóa node của mình
+    remove(ref(db, `calls/${me}`));
+
+    setCalling(false);
+    setIsIncomingCall(false);
+    setCurrentCall("");
+  };
+
+  // Khởi tạo cuộc gọi: tạo channel chung,
+  // gửi tín hiệu gọi qua Firebase và mở UI VoiceCall
+  const startCall = () => {
+    if (!selected) return;
+
+    if (selected.name === currentUser) {
+      alert("Bạn không thể gọi cho chính mình!");
+      return;
+    }
+
+    const from = safe(currentUser);
+    const to = safe(selected.name);
+    const channel = [from, to].sort().join("_"); // Tạo chanel
+
+    console.log("Debug startCall:", {
+      currentUser,
+      selectedName: selected.name,
+      from,
+      to,
+      channel,
+    });
+
+    set(ref(db, `calls/${to}`), {
+      from: currentUser,
+      to: selected.name,
+      channel,
+      status: "calling",
+      createdAt: Date.now(),
+    });
+
+    setCallChannel(channel); // Lưu kênh cuộc gọi
+    setCurrentCall(selected.name); // Lưu tên người nhận
+    setIsIncomingCall(false);
+    setCalling(true); // mở UI VoiceCall
+
+    console.log(`Đang gọi ${selected.name}...`);
+  };
+
   // ------- useEffect -----------
+  useEffect(() => {
+    const username = localStorage.getItem("username");
+    console.log("Tài khoản: ", username);
+
+    if (username) {
+      setCurrentUser(username);
+    }
+  }, []);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -263,12 +373,7 @@ const ChatApp = () => {
   }, [selected]);
 
   useEffect(() => {
-    getSocket();
-
-    // Lấy danh sách người dùng
-    getUserList();
-
-    subscribeMessage((msg) => {
+    const unsubscribe = subscribeMessage((msg) => {
       console.log("WS message:", msg);
 
       // RE_LOGIN
@@ -295,21 +400,9 @@ const ChatApp = () => {
           color: colorFromName(u.name),
         }));
 
-        setConversations((prev) => mergeConversations(prev, users));
-
-        setSelected((prev) => {
-          // nếu chọn hội thoại nào đó thì giữ nguyên lựa chọn
-          if (prev) {
-            const existed = users.find((u: any) => u.name === prev.name);
-            if (existed) return existed;
-          }
-
-          // nếu chưa có chọn hội thoại nào thì chọn room/user đầu tiên
-          return users.length > 0 ? users[0] : null;
-        });
-        if (!selectedRef.current && users.length > 0) {
-          setSelected(users[0]);
-        }
+        setConversations(users);
+        setSelected((prev) => prev ?? users[0]);
+        return;
       }
 
       // CREATE_ROOM
@@ -369,7 +462,7 @@ const ChatApp = () => {
 
           return {
             id: `${index}`,
-            sender: m.name === CURRENT_USER ? "user" : "other",
+            sender: m.name === currentUser ? "user" : "other",
             name: m.name,
             content: m.mes,
             timestamp: toLocalTime(m.createAt),
@@ -385,7 +478,7 @@ const ChatApp = () => {
         const current = selectedRef.current;
         if (!current) return;
 
-        const me = localStorage.getItem("username");
+        const me = currentUser;
 
         // const mapped: Message[] = msg.data.map((m: any, index: number) => {
         //   const isMine = m.to === current.name;
@@ -414,17 +507,10 @@ const ChatApp = () => {
               type = "sticker";
             } else if (m.mes.endsWith(".mp4")) {
               type = "video";
-            } else if (
-                m.mes.endsWith(".webm") ||
-                m.mes.endsWith(".wav") ||
-                m.mes.endsWith(".mp3")
-            ) {
-              type = "voice";
             } else {
               type = "image";
             }
           }
-
 
           return {
             id: `${index}`,
@@ -477,6 +563,13 @@ const ChatApp = () => {
         }
       }
     });
+
+    getSocket();
+    getUserList();
+
+    return () => {
+      unsubscribe();
+    };
   }, []);
 
   // Load lịch sử chọn phòng
@@ -494,6 +587,64 @@ const ChatApp = () => {
       getRoomChatMes(selected.name, 1);
     }
   }, [selected]);
+
+  // Voice call
+  // Lắng nghe cuộc gọi đến từ Firebase
+  useEffect(() => {
+    if (!currentUser) {
+      return;
+    }
+
+    const me = safe(currentUser);
+    const callRef = ref(db, `calls/${me}`);
+
+    // Xóa cuộc gọi cũ
+    remove(callRef);
+
+    const unsub = onValue(callRef, (snap) => {
+      if (!snap.exists()) {
+        return;
+      }
+
+      const data = snap.val();
+
+      if (!data || !data.channel || !data.from) {
+        return;
+      }
+
+      // Cuộc gọi đến
+      if (data.status === "calling") {
+        setCallChannel(data.channel);
+        setIncomingCallerName(data.from);
+        setCurrentCall(data.from); // Lưu tên người gọi
+        setIsIncomingCall(true);
+        setCalling(true);
+      }
+
+      // Nếu người nhận cuộc gọi click ok
+      if (data.status === "accepted") {
+        console.log("Cuộc gọi được chấp nhận!");
+        setCallChannel(data.channel);
+        setIsIncomingCall(false);
+        setCalling(true);
+        remove(callRef);
+      }
+
+      // Cuộc gọi bị kết thúc
+      if (data.status === "ended") {
+        console.log("Cuộc gọi đã kết thúc");
+        setCalling(false);
+        setIsIncomingCall(false);
+        setCurrentCall(""); // reset
+        remove(callRef);
+      }
+    });
+
+    return () => {
+      console.log("Firebase dừng");
+      unsub();
+    };
+  }, [currentUser]);
 
   return (
     <div className="chat-container">
@@ -533,7 +684,19 @@ const ChatApp = () => {
         onSendVideo={sendVideoMessage}
         onSendSticker={sendSticker}
         onSendVoice={sendVoiceMessage}
+        onStartCall={startCall}
       />
+
+      {calling && (
+        <VoiceCall
+          channel={callChannel}
+          onEnd={handleEndCall}
+          onAccept={handleAcceptCall}
+          onReject={handleRejectCall}
+          callerName={isIncomingCall ? incomingCallerName : currentCall}
+          isIncoming={isIncomingCall}
+        />
+      )}
     </div>
   );
 };

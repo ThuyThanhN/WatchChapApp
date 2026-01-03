@@ -24,7 +24,7 @@ type Props = {
   onSendVideo: (videoUrl: string) => void;
   onSendSticker: (url: string) => void;
   onSendVoice: (url: string) => void;
-
+  onStartCall: () => void;
 };
 
 const ChatArea = ({
@@ -41,6 +41,7 @@ const ChatArea = ({
   onSendVideo,
   onSendSticker,
   onSendVoice,
+  onStartCall
 }: Props) => {
   const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState(false);
@@ -50,7 +51,6 @@ const ChatArea = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const [recording, setRecording] = useState(false);
-
 
   // Định dạng thời gian
   const formatTime = (ts: number) => {
@@ -143,8 +143,6 @@ const ChatArea = ({
     setRecording(false);
   };
 
-
-
   // Đăng xuất
   const handleLogout = () => {
     logout();
@@ -195,6 +193,9 @@ const ChatArea = ({
             </div>
           </div>
           <div className="header-right">
+             <button onClick={onStartCall} className="call-btn">
+              <i className="fa-solid fa-phone"></i>
+            </button>
             <button
               className="menu-button"
               onClick={() => setOpenMenu(!openMenu)}
@@ -238,11 +239,10 @@ const ChatArea = ({
                 )}
 
                 {m.type === "voice" && (
-                    <audio controls className="chat-audio">
-                      <source src={m.content} type="audio/webm" />
-                    </audio>
+                  <audio controls className="chat-audio">
+                    <source src={m.content} type="audio/webm" />
+                  </audio>
                 )}
-
 
                 {(!m.type || m.type === "text") && <p>{m.content}</p>}
 
@@ -257,94 +257,93 @@ const ChatArea = ({
       {/* Input */}
       <div className="input-area">
         <input
-            type="file"
-            accept="image/*"
-            hidden
-            id="imageInput"
-            onChange={handleSelectImage}
+          type="file"
+          accept="image/*"
+          hidden
+          id="imageInput"
+          onChange={handleSelectImage}
         />
 
         <input
-            type="file"
-            accept="video/*"
-            hidden
-            id="videoInput"
-            onChange={handleSelectVideo}
+          type="file"
+          accept="video/*"
+          hidden
+          id="videoInput"
+          onChange={handleSelectVideo}
         />
 
         <textarea
-            placeholder="Nhập tin nhắn..."
-            className="message-input"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={handleKeyDown}
+          placeholder="Nhập tin nhắn..."
+          className="message-input"
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          onKeyDown={handleKeyDown}
         />
 
         <div className="media-wrapper">
           <button
-              className="attachment-btn"
-              onClick={() => setOpenMediaMenu((v) => !v)}
-              title="Gửi ảnh hoặc video"
+            className="attachment-btn"
+            onClick={() => setOpenMediaMenu((v) => !v)}
+            title="Gửi ảnh hoặc video"
           >
-            <ImageIcon size={20}/>
+            <ImageIcon size={20} />
           </button>
 
           {openMediaMenu && (
-              <div className="media-menu">
-                <button
-                    onClick={() => {
-                      document.getElementById("imageInput")?.click();
-                      setOpenMediaMenu(false);
-                    }}
-                >
-                  <ImageIcon size={18}/>
-                  <span>Ảnh</span>
-                </button>
+            <div className="media-menu">
+              <button
+                onClick={() => {
+                  document.getElementById("imageInput")?.click();
+                  setOpenMediaMenu(false);
+                }}
+              >
+                <ImageIcon size={18} />
+                <span>Ảnh</span>
+              </button>
 
-                <button
-                    onClick={() => {
-                      document.getElementById("videoInput")?.click();
-                      setOpenMediaMenu(false);
-                    }}
-                >
-                  <VideoIcon size={18}/>
-                  <span>Video</span>
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  document.getElementById("videoInput")?.click();
+                  setOpenMediaMenu(false);
+                }}
+              >
+                <VideoIcon size={18} />
+                <span>Video</span>
+              </button>
+            </div>
           )}
         </div>
 
         <button
-            className="attachment-btn"
-            onClick={() => setShowSticker(!showSticker)}
+          className="attachment-btn"
+          onClick={() => setShowSticker(!showSticker)}
         >
           <i
-              className="fa-regular fa-face-laugh-beam"
-              style={{fontSize: "20px"}}
+            className="fa-regular fa-face-laugh-beam"
+            style={{ fontSize: "20px" }}
           ></i>
         </button>
 
         {showSticker && (
-            <div className="sticker-popup">
-              <StickerPicker
-                  onSelect={(url) => {
-                    onSendSticker(url);
-                    setShowSticker(false);
-                  }}
-              />
-            </div>
+          <div className="sticker-popup">
+            <StickerPicker
+              onSelect={(url) => {
+                onSendSticker(url);
+                setShowSticker(false);
+              }}
+            />
+          </div>
         )}
         <button
-            className={`attachment-btn ${recording ? "recording" : ""}`}
-            onClick={recording ? stopRecording : startRecording}
-            title={recording ? "Dừng ghi" : "Ghi âm"}
+          className={`attachment-btn ${recording ? "recording" : ""}`}
+          onClick={recording ? stopRecording : startRecording}
+          title={recording ? "Dừng ghi" : "Ghi âm"}
         >
           {recording ? "⏹️" : "🎤"}
         </button>
 
-
         <button className="send-button" onClick={handleSend}>
-          <Send size={20}/>
+          <Send size={20} />
         </button>
       </div>
     </div>

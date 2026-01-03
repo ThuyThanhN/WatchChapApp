@@ -112,7 +112,7 @@
   top: 48px;
   background: white;
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   padding: 6px;
   z-index: 100;
   min-width: 140px;
@@ -438,7 +438,6 @@
     color: white;
   }
 
-
   .send-button {
     width: 32px;
     height: 32px;
@@ -455,7 +454,7 @@
   left: 0;
   background: white;
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   padding: 6px;
   z-index: 200;
   min-width: 120px;
@@ -480,7 +479,6 @@
   color: var(--wc-primary);
 }
 
-
 .user-status {
   font-size: 13px;
   color: var(--wc-primary);
@@ -499,4 +497,10 @@
   max-width: 220px;
   border-radius: 8px;
   margin-top: 4px;
+}
+
+.call-btn {
+  border: none;
+  background: none;
+  margin-top: 5px;
 }
