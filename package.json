@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@giphy/react-components": "^10.1.1",
+    "agora-rtc-sdk-ng": "^4.24.2",
     "bootstrap": "^5.3.8",
     "emoji-picker-react": "^4.16.1",
+    "firebase": "^12.7.0",
     "lucide-react": "^0.555.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
