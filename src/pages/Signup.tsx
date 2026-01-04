@@ -40,23 +40,20 @@ const Signup = () => {
             <div className="wc-auth-wrapper">
                 {/* Cột form đăng ký */}
                 <section className="wc-auth-card">
-                    <h2 className="wc-auth-title">Đăng ký tài khoản</h2>
+                    <h2 className="wc-auth-title">Đăng ký</h2>
                     <p className="wc-auth-desc">
-                        Tạo tài khoản để bắt đầu chat.
+                        Tạo tài khoản để bắt đầu chat
                     </p>
 
                     <form className="wc-form" onSubmit={nhapSignup}>
-                        <div className="wc-form-row">
-
-                            <div className="wc-form-group">
-                                <label htmlFor="username">Tên hiển thị</label>
-                                <input
-                                    id="username"
-                                    type="text"
-                                    placeholder="Nhập username"
-                                    onChange={(e) => setUsername(e.target.value)}
-                                />
-                            </div>
+                        <div className="wc-form-group">
+                            <label htmlFor="username">Tên hiển thị</label>
+                            <input
+                                id="username"
+                                type="text"
+                                placeholder="Nhập username"
+                                onChange={(e) => setUsername(e.target.value)}
+                            />
                         </div>
 
                         <div className="wc-form-row">
@@ -80,23 +77,9 @@ const Signup = () => {
                             </div>
                         </div>
 
-                        <div className="wc-form-extra">
-                            <label className="wc-checkbox">
-                                <input type="checkbox" />
-                                <span>
-                  Tôi đồng ý với điều khoản sử dụng &amp; chính sách bảo mật
-                </span>
-                            </label>
-                        </div>
-
                         <button type="submit" className="wc-btn-primary">
                             Đăng ký ngay
                         </button>
-
-
-                        <div className="wc-divider">
-                            <span>hoặc</span>
-                        </div>
 
                         <p className="wc-auth-footer">
                             Đã có tài khoản? <Link to="/login">Đăng nhập</Link>

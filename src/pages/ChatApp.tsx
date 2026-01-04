@@ -83,14 +83,12 @@ const ChatApp = () => {
 
     let messageType: Message["type"] = "text";
 
-    if (inputText.startsWith("http")) {
-      if (inputText.includes("giphy.com")) {
-        messageType = "sticker";
-      } else if (inputText.endsWith(".mp4")) {
-        messageType = "video";
-      } else {
-        messageType = "image";
-      }
+    if (inputText.startsWith("file::")) {
+      messageType = "file";
+    } else if (inputText.startsWith("http")) {
+      if (inputText.includes("giphy.com")) messageType = "sticker";
+      else if (inputText.endsWith(".mp4")) messageType = "video";
+      else messageType = "image";
     }
 
     const newMessage: Message = {
@@ -244,7 +242,27 @@ const ChatApp = () => {
       },
     ]);
   };
+  // Gửi file
+  const sendFileMessage = (filePayload: string) => {
+    if (!selected) return;
 
+    if (selected.type === 1) {
+      sendChatToRoom(selected.name, filePayload);
+    } else {
+      sendChatToPeople(selected.name, filePayload);
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        sender: "user",
+        content: filePayload,
+        timestamp: Date.now(),
+        type: "file",
+      },
+    ]);
+  };
   // Hàm chấp nhận cuộc gọi
   const handleAcceptCall = () => {
     const callerSafe = safe(incomingCallerName);
@@ -450,7 +468,9 @@ const ChatApp = () => {
         const mapped: Message[] = history.map((m: any, index: number) => {
           let type: Message["type"] = "text";
 
-          if (m.mes?.startsWith("http")) {
+          if (m.mes?.startsWith("file::")) {
+            type = "file";
+          } else if (m.mes?.startsWith("http")) {
             if (m.mes.includes("giphy.com")) {
               type = "sticker";
             } else if (m.mes.endsWith(".mp4")) {
@@ -502,7 +522,9 @@ const ChatApp = () => {
 
           let type: Message["type"] = "text";
 
-          if (m.mes?.startsWith("http")) {
+          if (m.mes?.startsWith("file::")) {
+            type = "file";
+          } else if (m.mes?.startsWith("http")) {
             if (m.mes.includes("giphy.com")) {
               type = "sticker";
             } else if (m.mes.endsWith(".mp4")) {
@@ -684,6 +706,7 @@ const ChatApp = () => {
         onSendVideo={sendVideoMessage}
         onSendSticker={sendSticker}
         onSendVoice={sendVoiceMessage}
+        onSendFile={sendFileMessage}
         onStartCall={startCall}
       />
 

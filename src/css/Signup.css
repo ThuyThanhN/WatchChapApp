@@ -109,23 +109,6 @@
     box-shadow: 0 0 0 2px rgba(22, 62, 103, 0.15);
 }
 
-/*  CHECKBOX  */
-.wc-form-extra {
-    margin-top: 4px;
-}
-
-.wc-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: #4b565b;
-}
-
-.wc-checkbox input {
-    accent-color: #163e67;
-}
-
 /*  BUTTON  */
 .wc-btn-primary {
     margin-top: 8px;

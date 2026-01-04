@@ -504,3 +504,25 @@
   background: none;
   margin-top: 5px;
 }
+
+.file-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+}
+
+.file-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.file-meta {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.file-download {
+  font-size: 13px;
+  text-decoration: underline;
+}

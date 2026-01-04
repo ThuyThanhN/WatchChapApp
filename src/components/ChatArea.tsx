@@ -5,7 +5,7 @@ import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/userApi";
 import { useEffect, useState, useRef } from "react";
-import { uploadImage, uploadVideo, uploadVoice } from "../services/chatApi";
+import { uploadImage, uploadVideo, uploadVoice, uploadFile } from "../services/chatApi";
 import StickerPicker from "../components/StickerPicker";
 
 type Props = {
@@ -24,6 +24,7 @@ type Props = {
   onSendVideo: (videoUrl: string) => void;
   onSendSticker: (url: string) => void;
   onSendVoice: (url: string) => void;
+  onSendFile: (payload: string) => void;
   onStartCall: () => void;
 };
 
@@ -41,6 +42,7 @@ const ChatArea = ({
   onSendVideo,
   onSendSticker,
   onSendVoice,
+  onSendFile,
   onStartCall
 }: Props) => {
   const navigate = useNavigate();
@@ -93,6 +95,23 @@ const ChatArea = ({
     const videoUrl = await uploadVideo(file);
     onSendVideo(videoUrl);
   };
+
+  // Gửi file
+  const handleSelectFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const url = await uploadFile(file); // ✅ thêm dòng này
+      const payload = `file::${file.name}::${file.size}::${url}`;
+      onSendFile(payload);
+    } catch (err: any) {
+      alert(err?.message || "Upload file lỗi.");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
   //bắt đầu ghi âm
   const startRecording = async () => {
     try {
@@ -244,6 +263,41 @@ const ChatArea = ({
                   </audio>
                 )}
 
+                {m.type === "file" && (() => {
+                  const parts = m.content.split("::");
+                  const fileName = parts[1] || "file";
+                  const url = parts.slice(3).join("::"); // an toàn nếu url có ::
+
+                  const handleDownload = async () => {
+                    if (!url) return;
+
+                    const res = await fetch(url);
+                    if (!res.ok) {
+                      alert("Không tải được file (link lỗi).");
+                      return;
+                    }
+
+                    const blob = await res.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+
+                    const a = document.createElement("a");
+                    a.href = blobUrl;
+                    a.download = fileName; // ✅ gợi ý tên file (Save As)
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+
+                    URL.revokeObjectURL(blobUrl);
+                  };
+
+                  return (
+                      <div className="file-bubble" onClick={handleDownload} role="button" tabIndex={0}>
+                        <div className="file-name">{fileName}</div>
+                        <div className="file-meta">Nhấn để tải</div>
+                      </div>
+                  );
+                })()}
+
                 {(!m.type || m.type === "text") && <p>{m.content}</p>}
 
                 <span className="message-time">{formatTime(m.timestamp)}</span>
@@ -270,6 +324,13 @@ const ChatArea = ({
           hidden
           id="videoInput"
           onChange={handleSelectVideo}
+        />
+
+        <input
+            type="file"
+            hidden
+            id="fileInput"
+            onChange={handleSelectFile}
         />
 
         <textarea
@@ -310,6 +371,16 @@ const ChatArea = ({
                 <VideoIcon size={18} />
                 <span>Video</span>
               </button>
+              <button
+                  onClick={() => {
+                    document.getElementById("fileInput")?.click();
+                    setOpenMediaMenu(false);
+                  }}
+              >
+                <i className="fa-solid fa-paperclip"></i>
+                <span>Tệp</span>
+              </button>
+
             </div>
           )}
         </div>

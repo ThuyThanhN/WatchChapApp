@@ -97,5 +97,28 @@ export async function uploadVoice(blob: Blob): Promise<string> {
   return data.secure_url;
 }
 
+// Upload tệp
+export async function uploadFile(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("upload_preset", "upload_video");
+
+  const res = await fetch(
+      "https://api.cloudinary.com/v1_1/dhfjendel/auto/upload",
+      { method: "POST", body: form }
+  );
+
+  const data = await res.json();
+  console.log("uploadFile response:", data);
+
+  if (!res.ok || !data?.secure_url) {
+    throw new Error(data?.error?.message || `Upload file lỗi (status ${res.status})`);
+  }
+
+  return data.secure_url;
+}
+
+
+
 
 
