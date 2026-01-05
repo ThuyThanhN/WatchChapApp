@@ -371,15 +371,6 @@ const ChatArea = ({
                 <VideoIcon size={18} />
                 <span>Video</span>
               </button>
-              <button
-                  onClick={() => {
-                    document.getElementById("fileInput")?.click();
-                    setOpenMediaMenu(false);
-                  }}
-              >
-                <i className="fa-solid fa-paperclip"></i>
-                <span>Tệp</span>
-              </button>
 
             </div>
           )}
@@ -389,11 +380,14 @@ const ChatArea = ({
           className="attachment-btn"
           onClick={() => setShowSticker(!showSticker)}
         >
+
           <i
             className="fa-regular fa-face-laugh-beam"
             style={{ fontSize: "20px" }}
           ></i>
         </button>
+
+
 
         {showSticker && (
           <div className="sticker-popup">
@@ -405,6 +399,15 @@ const ChatArea = ({
             />
           </div>
         )}
+
+        <button
+            className="attachment-btn"
+            onClick={() => document.getElementById("fileInput")?.click()}
+            title="Gửi tệp"
+        >
+          <i className="fa-solid fa-paperclip"></i>
+        </button>
+
         <button
           className={`attachment-btn ${recording ? "recording" : ""}`}
           onClick={recording ? stopRecording : startRecording}
