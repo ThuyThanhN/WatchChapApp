@@ -504,3 +504,47 @@
   background: none;
   margin-top: 5px;
 }
+
+/* ===== FILE MESSAGE (UI gọn hơn) ===== */
+.file-bubble {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  max-width: 320px;
+  min-width: 220px;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.message-row.user .file-bubble {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.file-bubble:hover {
+  background: #f7faf9;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+  transform: translateY(-1px);
+}
+
+.file-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2d33;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #5e6b70;
+  opacity: 1;
+}
+.message-bubble:has(.file-bubble) {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
