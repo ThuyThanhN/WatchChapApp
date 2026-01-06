@@ -47,6 +47,24 @@ const Sidebar = ({
     setRoomName("");
     setShowJoin(false);
   };
+
+  // Định dạng thời gian hiển thị
+  const formatTime = (ts?: number) => {
+    if (!ts) return "";
+
+    const date = new Date(ts);
+    const now = new Date();
+
+    const diff = now.getTime() - date.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (days === 0) return "Hôm nay";
+    if (days === 1) return "Hôm qua";
+    if (days < 7) return `${days} ngày trước`;
+
+    return date.toLocaleDateString("vi-VN");
+  };
+
   return (
     <div className={`sidebar ${sidebarOpen ? "open" : ""}`}>
       <div className="sidebar-header">
@@ -58,13 +76,15 @@ const Sidebar = ({
             title="Tạo phòng mới"
             src={createRoomLogo}
             alt="Create Room"
-            onClick={() => setShowCreate(!showCreate)}/>
+            onClick={() => setShowCreate(!showCreate)}
+          />
           <img
             title="Tham gia phòng"
             src={joinRoomLogo}
             className="Logo Join Room"
             alt="Join Room"
-            onClick={() => setShowJoin(true)}/>
+            onClick={() => setShowJoin(true)}
+          />
         </div>
       </div>
 
@@ -226,6 +246,9 @@ const Sidebar = ({
 
             <div className="conversation-content">
               <span className="conversation-name">{c.name}</span>
+              <span className="conversation-time">
+                {formatTime(c.lastTime)}
+              </span>
             </div>
           </div>
         ))}
