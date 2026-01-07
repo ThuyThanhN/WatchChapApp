@@ -5,4 +5,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   base: "/WatchChatApp/",
+  build: {
+    outDir: "docs", // build ra docs
+    emptyOutDir: true,
+  },
 })
