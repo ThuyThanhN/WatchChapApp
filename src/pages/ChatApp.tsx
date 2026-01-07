@@ -1,7 +1,16 @@
 import { useEffect, useState, useRef } from "react";
 import { getSocket, subscribeMessage } from "../services/wsClient";
-import { sendChatToPeople, getUserList, getPeopleChatMes, } from "../services/chatApi";
-import { createRoom, sendChatToRoom, joinRoom, getRoomChatMes, } from "../services/roomApi";
+import {
+  sendChatToPeople,
+  getUserList,
+  getPeopleChatMes,
+} from "../services/chatApi";
+import {
+  createRoom,
+  sendChatToRoom,
+  joinRoom,
+  getRoomChatMes,
+} from "../services/roomApi";
 import { checkUser, checkUserExist } from "../services/userApi";
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
@@ -73,10 +82,10 @@ const ChatApp = () => {
     if (mes.endsWith(".mp4")) return "video";
 
     if (
-        mes.endsWith(".webm") ||
-        mes.endsWith(".wav") ||
-        mes.endsWith(".mp3") ||
-        mes.endsWith(".ogg")
+      mes.endsWith(".webm") ||
+      mes.endsWith(".wav") ||
+      mes.endsWith(".mp3") ||
+      mes.endsWith(".ogg")
     ) {
       return "voice";
     }
@@ -84,6 +93,17 @@ const ChatApp = () => {
     return "image";
   };
 
+  // Hàm di chuyển cuộc trò chuyện lên đầu danh sách
+  const moveConversationToTop = (name: string, time: number) => {
+    setConversations((prev) => {
+      const target = prev.find((c) => c.name === name);
+      if (!target) return prev;
+
+      const updated = { ...target, lastTime: time };
+
+      return [updated, ...prev.filter((c) => c.name !== name)];
+    });
+  };
 
   // Hàm xử lý gửi tin nhắn
   const handleSend = () => {
@@ -117,6 +137,8 @@ const ChatApp = () => {
         c.name === selected.name ? { ...c, lastTime: Date.now() } : c
       )
     );
+
+    moveConversationToTop(selected.name, Date.now());
 
     // Gửi tin nhắn lên server
     if (selected.type === 1) {
@@ -500,8 +522,8 @@ const ChatApp = () => {
 
         // sắp xếp thứ tự tin nhắn
         mapped.sort(
-            (a, b) =>
-                new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+          (a, b) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
         );
 
         setMessages(mapped);
@@ -509,16 +531,14 @@ const ChatApp = () => {
         const lastMsg = mapped[mapped.length - 1];
         if (lastMsg) {
           setConversations((prev) =>
-              prev.map((c) =>
-                  c.name === current.name
-                      ? { ...c, lastTime: lastMsg.timestamp }
-                      : c
-              )
+            prev.map((c) =>
+              c.name === current.name
+                ? { ...c, lastTime: lastMsg.timestamp }
+                : c
+            )
           );
         }
       }
-
-
 
       // GET_PEOPLE_CHAT_MES
       if (msg.event === "GET_PEOPLE_CHAT_MES") {
@@ -537,7 +557,6 @@ const ChatApp = () => {
             type: parseMessageType(m.mes),
           };
         });
-
 
         // Sort tin nhắn theo thời gian (từ cũ đến mới)
         mapped.sort(
@@ -568,10 +587,12 @@ const ChatApp = () => {
         // reload lại lịch sử
         if (current.type === 0) {
           getPeopleChatMes(current.name, 1);
+          moveConversationToTop(current.name, Date.now());
         }
 
         if (current.type === 1) {
           getRoomChatMes(current.name, 1);
+          moveConversationToTop(current.name, Date.now());
         }
       }
 
