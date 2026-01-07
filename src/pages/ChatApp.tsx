@@ -63,16 +63,6 @@ const ChatApp = () => {
   const handleSend = () => {
     if (!inputText.trim() || !selected) return;
 
-    // const newMessage: Message = {
-    //   id: Date.now().toString(),
-    //   sender: "user",
-    //   name: CURRENT_USER,
-    //   content: inputText,
-    //   timestamp: new Date().toISOString(),
-    //   type: inputText.startsWith("http") ? (inputText.includes(".mp4") ? "video" : "image") : "text",
-
-    // };
-
     let messageType: Message["type"] = "text";
 
     if (inputText.startsWith("file::")) {
@@ -381,7 +371,7 @@ const ChatApp = () => {
     console.log(`Đang gọi ${selected.name}...`);
   };
 
-  // ------- useEffect -----------
+  // useEffect
   useEffect(() => {
     const username = localStorage.getItem("username");
     console.log("Tài khoản: ", username);
@@ -474,18 +464,6 @@ const ChatApp = () => {
         const history = msg.data.chatData;
         if (!Array.isArray(history)) return;
 
-        // const mapped: Message[] = history.map((m: any, index: number) => ({
-        //   id: `${index}`,
-        //   sender: m.name === CURRENT_USER ? "user" : "other",
-        //   name: m.name,
-        //   content: m.mes,
-        //   timestamp: m.createAt,
-        //   type: m.mes.startsWith("http")
-        //     ? m.mes.includes(".mp4")
-        //       ? "video"
-        //       : "image"
-        //     : "text",
-        // }));
 
         const mapped: Message[] = history.map((m: any, index: number) => {
           let type: Message["type"] = "text";
@@ -533,23 +511,6 @@ const ChatApp = () => {
         if (!current) return;
 
         const me = currentUser;
-
-        // const mapped: Message[] = msg.data.map((m: any, index: number) => {
-        //   const isMine = m.to === current.name;
-
-        //   return {
-        //     id: `${index}`,
-        //     sender: isMine ? "user" : "other",
-        //     name: isMine ? me! : current.name,
-        //     content: m.mes,
-        //     timestamp: m.createAt,
-        //     type: m.mes.startsWith("http")
-        //       ? m.mes.includes(".mp4")
-        //         ? "video"
-        //         : "image"
-        //       : "text",
-        //   };
-        // });
 
         const mapped: Message[] = msg.data.map((m: any, index: number) => {
           const isMine = m.to === current.name;

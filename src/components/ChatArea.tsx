@@ -1,5 +1,5 @@
 import "../css/ChatArea.css";
-import { ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon, } from "lucide-react";
+import { ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon,Mic, Square } from "lucide-react";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
@@ -414,7 +414,7 @@ const ChatArea = ({
           onClick={recording ? stopRecording : startRecording}
           title={recording ? "Dừng ghi" : "Ghi âm"}
         >
-          {recording ? "⏹️" : "🎤"}
+          {recording ? <Square size={20} /> : <Mic size={20} />}
         </button>
 
         <button className="send-button" onClick={handleSend}>
