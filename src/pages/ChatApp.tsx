@@ -59,6 +59,32 @@ const ChatApp = () => {
     }
   };
 
+  const parseMessageType = (mes: string): Message["type"] => {
+    if (!mes) return "text";
+
+    if (mes === "Cuộc gọi đã kết thúc") return "call";
+
+    if (mes.startsWith("file::")) return "file";
+
+    if (!mes.startsWith("http")) return "text";
+
+    if (mes.includes("giphy.com")) return "sticker";
+
+    if (mes.endsWith(".mp4")) return "video";
+
+    if (
+        mes.endsWith(".webm") ||
+        mes.endsWith(".wav") ||
+        mes.endsWith(".mp3") ||
+        mes.endsWith(".ogg")
+    ) {
+      return "voice";
+    }
+
+    return "image";
+  };
+
+
   // Hàm xử lý gửi tin nhắn
   const handleSend = () => {
     if (!inputText.trim() || !selected) return;
@@ -458,52 +484,41 @@ const ChatApp = () => {
       // GET_ROOM_CHAT_MES
       if (msg.event === "GET_ROOM_CHAT_MES") {
         const current = selectedRef.current;
-        if (!current) return;
-        if (msg.data?.name !== current.name) return;
+        if (!current || msg.data?.name !== current.name) return;
 
         const history = msg.data.chatData;
         if (!Array.isArray(history)) return;
 
+        const mapped: Message[] = history.map((m: any, index: number) => ({
+          id: `${index}`,
+          sender: m.name === currentUser ? "user" : "other",
+          name: m.name,
+          content: m.mes,
+          timestamp: toLocalTime(m.createAt),
+          type: parseMessageType(m.mes),
+        }));
 
-        const mapped: Message[] = history.map((m: any, index: number) => {
-          let type: Message["type"] = "text";
-
-          if (m.mes?.startsWith("file::")) {
-            type = "file";
-          } else if (m.mes?.startsWith("http")) {
-            if (m.mes.includes("giphy.com")) {
-              type = "sticker";
-            } else if (m.mes.endsWith(".mp4")) {
-              type = "video";
-            } else {
-              type = "image";
-            }
-          }
-
-          return {
-            id: `${index}`,
-            sender: m.name === currentUser ? "user" : "other",
-            name: m.name,
-            content: m.mes,
-            timestamp: toLocalTime(m.createAt),
-            type,
-          };
-        });
+        // sắp xếp thứ tự tin nhắn
+        mapped.sort(
+            (a, b) =>
+                new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        );
 
         setMessages(mapped);
 
         const lastMsg = mapped[mapped.length - 1];
-
         if (lastMsg) {
           setConversations((prev) =>
-            prev.map((c) =>
-              c.name === current.name
-                ? { ...c, lastTime: lastMsg.timestamp }
-                : c
-            )
+              prev.map((c) =>
+                  c.name === current.name
+                      ? { ...c, lastTime: lastMsg.timestamp }
+                      : c
+              )
           );
         }
       }
+
+
 
       // GET_PEOPLE_CHAT_MES
       if (msg.event === "GET_PEOPLE_CHAT_MES") {
@@ -515,31 +530,16 @@ const ChatApp = () => {
         const mapped: Message[] = msg.data.map((m: any, index: number) => {
           const isMine = m.to === current.name;
 
-          let type: Message["type"] = "text";
-
-          if (m.mes === "Cuộc gọi đã kết thúc") {
-            type = "call";
-          } else if (m.mes?.startsWith("file::")) {
-            type = "file";
-          } else if (m.mes?.startsWith("http")) {
-            if (m.mes.includes("giphy.com")) {
-              type = "sticker";
-            } else if (m.mes.endsWith(".mp4")) {
-              type = "video";
-            } else {
-              type = "image";
-            }
-          }
-
           return {
             id: `${index}`,
             sender: isMine ? "user" : "other",
-            name: isMine ? me! : current.name,
+            name: isMine ? currentUser : current.name,
             content: m.mes,
             timestamp: toLocalTime(m.createAt),
-            type,
+            type: parseMessageType(m.mes),
           };
         });
+
 
         // Sort tin nhắn theo thời gian (từ cũ đến mới)
         mapped.sort(
