@@ -1,6 +1,5 @@
-// wsClient.ts
 let socket: WebSocket | null = null;
-let reconnectTimeout: number | null = null;
+let reconnectTimeout: number | null = null; 
 let reconnectAttempts = 0;
 const MAX_RECONNECT_ATTEMPTS = 5;
 const RECONNECT_DELAY = 1000;
@@ -8,7 +7,7 @@ const RECONNECT_DELAY = 1000;
 type message = (data: any) => void;
 let subscriber: message | null = null;
 let isLoading = false;
-let isManualClose = false; // 🔥 Thêm flag để phân biệt đóng thủ công
+let isManualClose = false; 
 
 let loadingListener: ((loading: boolean) => void) | null = null;
 
@@ -31,31 +30,31 @@ function onOpen() {
 
 function onClose(event: CloseEvent) {
   console.log("WebSocket closed", event.code, event.reason);
-
-  // 🔥 Nếu đóng thủ công (logout) thì không reconnect
+  
+  // Nếu đóng thủ công (logout) thì không reconnect
   if (isManualClose) {
     console.log("Manual close - không reconnect");
     isManualClose = false;
     return;
   }
 
-  // 🔥 Kiểm tra xem có đang ở trang login/signup không
+  // Kiểm tra xem có đang ở trang login/signup không
   const path = window.location.pathname;
   if (path === "/login" || path === "/signup") {
     console.log("Đang ở trang login/signup - không reconnect");
     return;
   }
 
-  // 🔥 Kiểm tra có thông tin để relogin không
+  // Kiểm tra có thông tin để relogin không
   const user = localStorage.getItem("username");
   const code = localStorage.getItem("relogin_code");
-
+  
   if (!user || !code) {
     console.log("Không có thông tin relogin - không reconnect");
     return;
   }
 
-  // 🔥 Giới hạn số lần reconnect
+  // Giới hạn số lần reconnect
   if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
     console.error("Đã vượt quá số lần reconnect, chuyển về login");
     localStorage.removeItem("relogin_code");
@@ -69,7 +68,7 @@ function onClose(event: CloseEvent) {
 
   console.log(`Reconnect attempt ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} sau ${delay}ms`);
 
-  // 🔥 Clear timeout cũ nếu có
+  // Clear timeout cũ nếu có
   if (reconnectTimeout) {
     clearTimeout(reconnectTimeout);
   }
@@ -114,7 +113,7 @@ function tryReLogin() {
 }
 
 export function getSocket() {
-  // 🔥 Nếu socket đang connecting hoặc đã open thì return luôn
+  // Nếu socket đang connecting hoặc đã open thì return luôn
   if (socket && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) {
     return socket;
   }
@@ -149,35 +148,35 @@ export function sendJson(obj: any) {
     ws.send(payload);
     return;
   }
-
+  
   if (ws.readyState === WebSocket.CONNECTING) {
     ws.addEventListener(
-        "open",
-        () => {
-          ws.send(payload);
-        },
-        { once: true }
+      "open",
+      () => {
+        ws.send(payload);
+      },
+      { once: true }
     );
     return;
   }
-
+  
   console.warn("Socket chưa OPEN, trạng thái:", ws.readyState);
 }
 
-// 🔥 Đóng socket thủ công (khi logout)
+// Đóng socket thủ công (khi logout)
 export function closeSocket() {
   isManualClose = true; // Đánh dấu là đóng thủ công
-
+  
   if (reconnectTimeout) {
     clearTimeout(reconnectTimeout);
     reconnectTimeout = null;
   }
-
+  
   if (socket) {
     socket.close();
     socket = null;
   }
-
+  
   subscriber = null;
   reconnectAttempts = 0;
 }
