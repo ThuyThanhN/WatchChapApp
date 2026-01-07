@@ -555,7 +555,7 @@
 }
 
 .accept-btn {
-  background-color:var(--wc-online) !important;
+  background-color: var(--wc-online) !important;
 }
 
 .reject-btn {
@@ -565,6 +565,10 @@
 .call-message {
   text-align: center;
   font-size: 13px;
-  color: white;
+  color: var(--wc-white);
   margin: 10px 0;
+}
+
+.other .call-message {
+  color: var(--wc-text-main) !important;
 }
