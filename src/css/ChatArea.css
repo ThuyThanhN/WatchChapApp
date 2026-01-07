@@ -4,23 +4,6 @@
   box-sizing: border-box;
 }
 
-.sticker-img {
-  max-width: 120px;
-  border-radius: 8px;
-}
-
-/* Popup sticker */
-.sticker-popup {
-  position: absolute;
-  bottom: 70px; /* nổi lên trên input */
-  right: 16px;
-  width: 320px;
-  height: 400px;
-  z-index: 200;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
 .main-content {
   flex: 1;
   display: flex;
@@ -46,7 +29,8 @@
   min-width: 0;
 }
 
-.menu-button {
+.menu-button,
+.logout-button {
   background: none;
   border: none;
   cursor: pointer;
@@ -54,6 +38,10 @@
   color: var(--wc-text-main);
   transition: all 0.2s ease;
   border-radius: var(--wc-radius-lg);
+}
+
+.menu-button {
+  display: none;
 }
 
 .menu-button:hover {
@@ -490,7 +478,7 @@
 }
 
 .user-status.offline {
-  color: var(--wc-offline);
+  color: var(--wc-gray);
   font-weight: 600;
 }
 .chat-image {
@@ -543,8 +531,40 @@
   color: #5e6b70;
   opacity: 1;
 }
+
 .message-bubble:has(.file-bubble) {
   background: transparent;
   padding: 0;
   box-shadow: none;
+}
+
+.sticker-img {
+  max-width: 100px;
+  border-radius: 8px;
+}
+
+.sticker-popup {
+  position: absolute;
+  bottom: 70px;
+  right: 16px;
+  width: 320px;
+  height: 400px;
+  z-index: 200;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.accept-btn {
+  background-color:var(--wc-online) !important;
+}
+
+.reject-btn {
+  background-color: var(--wc-red) !important;
+}
+
+.call-message {
+  text-align: center;
+  font-size: 13px;
+  color: white;
+  margin: 10px 0;
 }

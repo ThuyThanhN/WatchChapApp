@@ -1,10 +1,7 @@
-import AgoraRTC from "agora-rtc-sdk-ng";
-import type { ILocalAudioTrack, IRemoteAudioTrack } from "agora-rtc-sdk-ng";
-import { useEffect, useState } from "react";
+import type { ILocalAudioTrack, IAgoraRTCClient, IRemoteAudioTrack, } from "agora-rtc-sdk-ng";
+import { useEffect, useRef, useState } from "react";
 import "../css/VoiceCall.css";
 
-// Tạo client Agora (chỉ audio)
-const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
 // Agora App ID
 const APP_ID = "aec90292d1744a28bbecb168f60f6e6f";
 
@@ -21,6 +18,7 @@ interface VoiceCallProps {
   onReject?: () => void;
   callerName?: string;
   isIncoming?: boolean;
+   ended?: boolean;
 }
 
 export default function VoiceCall({
@@ -30,7 +28,16 @@ export default function VoiceCall({
   onReject,
   callerName = "Unknown",
   isIncoming = false,
+  ended = false,
 }: VoiceCallProps) {
+  useEffect(() => {
+  if (ended) {
+    cleanupCall();
+  }
+}, [ended]);
+  const agoraRef = useRef<any>(null);
+  const clientRef = useRef<IAgoraRTCClient | null>(null);
+
   const [isMuted, setIsMuted] = useState(false);
   const [localTrack, setLocalTrack] = useState<ILocalAudioTrack | null>(null);
   const [callStatus, setCallStatus] = useState<"ringing" | "connected">(
@@ -39,22 +46,55 @@ export default function VoiceCall({
 
   // Nếu là người gọi → join Agora ngay
   // Nếu là người nhận → chờ Accept
+  // Người gọi → auto join
   useEffect(() => {
     if (!isIncoming) {
       startCall();
     }
 
-    // Cleanup khi thoát cuộc gọi
     return () => {
-      if (localTrack) {
-        localTrack.close(); // đóng mic
-      }
-      client.leave(); // rời Agora channel
+      cleanupCall(); 
     };
-  }, [callStatus]);
+  }, []);
+
+  const cleanupCall = async () => {
+    try {
+      if (clientRef.current && localTrack) {
+        await clientRef.current.unpublish(localTrack);
+      }
+
+      localTrack?.stop(); 
+      localTrack?.close();
+
+      await clientRef.current?.leave();
+    } catch (e) {
+      console.warn("Cleanup error:", e);
+    } finally {
+      clientRef.current = null;
+      agoraRef.current = null;
+      setLocalTrack(null);
+    }
+  };
 
   const startCall = async () => {
     try {
+      // Lazy load Agora SDK
+      if (!agoraRef.current) {
+        const mod = await import("agora-rtc-sdk-ng");
+        agoraRef.current = mod.default;
+      }
+
+      const AgoraRTC = agoraRef.current;
+
+      if (!clientRef.current) {
+        clientRef.current = AgoraRTC.createClient({
+          mode: "rtc",
+          codec: "vp8",
+        });
+      }
+
+      const client = clientRef.current!;
+
       // Tham gia channel
       await client.join(APP_ID, channel, null);
 
@@ -74,7 +114,7 @@ export default function VoiceCall({
 
       setCallStatus("connected");
     } catch (error) {
-      console.error("Error starting call:", error);
+      console.error("Lỗi voice call:", error);
     }
   };
 
@@ -221,7 +261,10 @@ export default function VoiceCall({
 
             <button
               className="control-btn end-call"
-              onClick={onEnd}
+              onClick={() => {
+                cleanupCall();
+                onEnd();
+              }}
               title="Kết thúc"
             >
               <svg

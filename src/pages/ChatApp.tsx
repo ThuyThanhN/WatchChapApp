@@ -1,16 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { getSocket, subscribeMessage } from "../services/wsClient";
-import {
-  sendChatToPeople,
-  getUserList,
-  getPeopleChatMes,
-} from "../services/chatApi";
-import {
-  createRoom,
-  sendChatToRoom,
-  joinRoom,
-  getRoomChatMes,
-} from "../services/roomApi";
+import { sendChatToPeople, getUserList, getPeopleChatMes, } from "../services/chatApi";
+import { createRoom, sendChatToRoom, joinRoom, getRoomChatMes, } from "../services/roomApi";
 import { checkUser, checkUserExist } from "../services/userApi";
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
@@ -35,6 +26,7 @@ const ChatApp = () => {
   const searchKeywordRef = useRef<string>("");
 
   const [calling, setCalling] = useState(false);
+  const [callEnded, setCallEnded] = useState(false);
   const [callChannel, setCallChannel] = useState("");
   const [isIncomingCall, setIsIncomingCall] = useState(false);
   const [incomingCallerName, setIncomingCallerName] = useState("");
@@ -102,6 +94,13 @@ const ChatApp = () => {
 
     // Hiển thị tin nhắn ngay khi nhấn Enter hoặc nhấn nút gửi
     setMessages((prev) => [...prev, newMessage]);
+
+    // Cập nhật thời gian cuối cùng trong Sidebar
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.name === selected.name ? { ...c, lastTime: Date.now() } : c
+      )
+    );
 
     // Gửi tin nhắn lên server
     if (selected.type === 1) {
@@ -242,6 +241,7 @@ const ChatApp = () => {
       },
     ]);
   };
+
   // Gửi file
   const sendFileMessage = (filePayload: string) => {
     if (!selected) return;
@@ -302,9 +302,21 @@ const ChatApp = () => {
 
   // Hàm kết thúc cuộc gọi
   const handleEndCall = () => {
+    const callMsg = "Cuộc gọi đã kết thúc";
     const me = safe(currentUser);
-
     const otherPerson = currentCall || selected?.name;
+
+    // Hiện NGAY trên UI
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        sender: "user",
+        content: callMsg,
+        timestamp: Date.now(),
+        type: "call",
+      },
+    ]);
 
     if (otherPerson) {
       const otherSafe = safe(otherPerson);
@@ -325,6 +337,10 @@ const ChatApp = () => {
     setCalling(false);
     setIsIncomingCall(false);
     setCurrentCall("");
+
+    if (selected?.type === 0) {
+      sendChatToPeople(selected.name, callMsg);
+    }
   };
 
   // Khởi tạo cuộc gọi: tạo channel chung,
@@ -411,12 +427,18 @@ const ChatApp = () => {
         return;
       }
       // GET_USER_LIST
+      // không hiện chính mình trong danh sách
       if (msg.event === "GET_USER_LIST") {
-        const users = msg.data.map((u: any) => ({
-          name: u.name,
-          type: u.type,
-          color: colorFromName(u.name),
-        }));
+        const users = msg.data
+          .filter((u: any) => u.name !== currentUser)
+          .map((u: any) => ({
+            name: u.name,
+            type: u.type,
+            color: colorFromName(u.name),
+            lastTime: u.actionTime
+              ? new Date(u.actionTime).getTime()
+              : undefined,
+          }));
 
         setConversations(users);
         setSelected((prev) => prev ?? users[0]);
@@ -433,14 +455,14 @@ const ChatApp = () => {
         }
       }
 
-      // JOIN_ROOM thành công
-      if (msg.event === "JOIN_ROOM" && msg.status === "success") {
-        getUserList();
-      }
-
-      // JOIN_ROOM thất bại
-      if (msg.event === "JOIN_ROOM" && msg.status === "error") {
-        alert(msg.mes);
+      // JOIN_ROOM
+      if (msg.event === "JOIN_ROOM") {
+        if (msg.status === "success") {
+          alert("Tham gia phòng thành công!");
+          getUserList();
+        } else {
+          alert(msg.mes || "Đã tham gia phòng hoặc phòng không tồn tại");
+        }
       }
 
       // GET_ROOM_CHAT_MES
@@ -491,6 +513,18 @@ const ChatApp = () => {
         });
 
         setMessages(mapped);
+
+        const lastMsg = mapped[mapped.length - 1];
+
+        if (lastMsg) {
+          setConversations((prev) =>
+            prev.map((c) =>
+              c.name === current.name
+                ? { ...c, lastTime: lastMsg.timestamp }
+                : c
+            )
+          );
+        }
       }
 
       // GET_PEOPLE_CHAT_MES
@@ -522,7 +556,9 @@ const ChatApp = () => {
 
           let type: Message["type"] = "text";
 
-          if (m.mes?.startsWith("file::")) {
+          if (m.mes === "Cuộc gọi đã kết thúc") {
+            type = "call";
+          } else if (m.mes?.startsWith("file::")) {
             type = "file";
           } else if (m.mes?.startsWith("http")) {
             if (m.mes.includes("giphy.com")) {
@@ -551,6 +587,18 @@ const ChatApp = () => {
         );
 
         setMessages(mapped);
+
+        const lastMsg = mapped[mapped.length - 1];
+
+        if (lastMsg) {
+          setConversations((prev) =>
+            prev.map((c) =>
+              c.name === current.name
+                ? { ...c, lastTime: lastMsg.timestamp }
+                : c
+            )
+          );
+        }
       }
 
       // SEND_CHAT
@@ -654,11 +702,12 @@ const ChatApp = () => {
 
       // Cuộc gọi bị kết thúc
       if (data.status === "ended") {
-        console.log("Cuộc gọi đã kết thúc");
-        setCalling(false);
-        setIsIncomingCall(false);
-        setCurrentCall(""); // reset
-        remove(callRef);
+        setCallEnded(true); // báo VoiceCall cleanup
+        setTimeout(() => {
+          setCalling(false); // sau đó mới unmount UI
+          setIsIncomingCall(false);
+          setCurrentCall("");
+        }, 300);
       }
     });
 
@@ -718,6 +767,7 @@ const ChatApp = () => {
           onReject={handleRejectCall}
           callerName={isIncomingCall ? incomingCallerName : currentCall}
           isIncoming={isIncomingCall}
+          ended={callEnded}
         />
       )}
     </div>
