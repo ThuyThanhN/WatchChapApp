@@ -221,36 +221,39 @@ const Sidebar = ({
 
       <div className="conversation-list">
         {conversations.map((c) => (
-          <div
-            key={`${c.type}-${c.name}`}
-            className={`conversation-item ${
-              selected?.name === c.name ? "active" : ""
-            }`}
-            onClick={() => {
-              setSelected(c);
-              setSidebarOpen(false);
-            }}
-          >
-            <div className="avatar-wrapper">
-              <div
-                className="avatar"
-                style={{ backgroundImage: getAvatarGradient(c.color) }}
-              >
-                {c.type === 1 ? (
-                  <i className="fa-solid fa-users"></i>
-                ) : (
-                  c.name[0].toUpperCase()
-                )}
-              </div>
-            </div>
+            <div
+                key={`${c.type}-${c.name}`}
+                className={`conversation-item ${
+                    selected?.name === c.name && selected?.type === c.type
+                        ? "active"
+                        : ""
+                }`}
+                onClick={() => {
+                  setSelected(c);
+                  setSidebarOpen(false);
+                }}
+            >
 
-            <div className="conversation-content">
-              <span className="conversation-name">{c.name}</span>
-              <span className="conversation-time">
+              <div className="avatar-wrapper">
+                <div
+                    className="avatar"
+                    style={{backgroundImage: getAvatarGradient(c.color)}}
+                >
+                  {c.type === 1 ? (
+                      <i className="fa-solid fa-users"></i>
+                  ) : (
+                      c.name[0].toUpperCase()
+                  )}
+                </div>
+              </div>
+
+              <div className="conversation-content">
+                <span className="conversation-name">{c.name}</span>
+                <span className="conversation-time">
                 {formatTime(c.lastTime)}
               </span>
+              </div>
             </div>
-          </div>
         ))}
       </div>
     </div>
