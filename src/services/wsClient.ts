@@ -1,17 +1,18 @@
-// Biến socket có thể là WebSocket hoặc có thể là null
 let socket: WebSocket | null = null;
+let reconnectTimeout: number | null = null; 
+let reconnectAttempts = 0;
+const MAX_RECONNECT_ATTEMPTS = 5;
+const RECONNECT_DELAY = 1000;
 
 type message = (data: any) => void;
 let subscriber: message | null = null;
 let isLoading = false;
+let isManualClose = false; 
 
-// Load khi socket chưa mở
 let loadingListener: ((loading: boolean) => void) | null = null;
 
 export function subscribeSocketLoading(cb: (loading: boolean) => void) {
   loadingListener = cb;
-
-  // 🔥 QUAN TRỌNG: gửi trạng thái hiện tại ngay lập tức
   cb(isLoading);
 }
 
@@ -22,24 +23,60 @@ export function setLoading(v: boolean) {
 
 function onOpen() {
   console.log("WebSocket opened");
-  // Ko load nưa
   setLoading(false);
+  reconnectAttempts = 0; // Reset lại số lần reconnect
   tryReLogin();
 }
 
-function onClose() {
-  console.log("WebSocket closed");
+function onClose(event: CloseEvent) {
+  console.log("WebSocket closed", event.code, event.reason);
+  
+  // Nếu đóng thủ công (logout) thì không reconnect
+  if (isManualClose) {
+    console.log("Manual close - không reconnect");
+    isManualClose = false;
+    return;
+  }
 
-  // const user = localStorage.getItem("username");
-  // const code = localStorage.getItem("relogin_code");
-  //
-  // // Chưa đăng nhập thì không reconnect
-  // if (!user || !code) return;
+  // Kiểm tra xem có đang ở trang login/signup không
+  const path = window.location.pathname;
+  if (path === "/login" || path === "/signup") {
+    console.log("Đang ở trang login/signup - không reconnect");
+    return;
+  }
 
-  setTimeout(() => {
+  // Kiểm tra có thông tin để relogin không
+  const user = localStorage.getItem("username");
+  const code = localStorage.getItem("relogin_code");
+  
+  if (!user || !code) {
+    console.log("Không có thông tin relogin - không reconnect");
+    return;
+  }
+
+  // Giới hạn số lần reconnect
+  if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+    console.error("Đã vượt quá số lần reconnect, chuyển về login");
+    localStorage.removeItem("relogin_code");
+    localStorage.removeItem("username");
+    window.location.href = "/login";
+    return;
+  }
+
+  reconnectAttempts++;
+  const delay = RECONNECT_DELAY * reconnectAttempts; // Exponential backoff
+
+  console.log(`Reconnect attempt ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} sau ${delay}ms`);
+
+  // Clear timeout cũ nếu có
+  if (reconnectTimeout) {
+    clearTimeout(reconnectTimeout);
+  }
+
+  reconnectTimeout = setTimeout(() => {
     socket = null;
     getSocket();
-  }, 300);
+  }, delay);
 }
 
 function onError(event: Event) {
@@ -56,7 +93,6 @@ function onMessage(event: MessageEvent) {
   }
 }
 
-//try Relogin
 function tryReLogin() {
   const path = window.location.pathname;
   if (path === "/login" || path === "/signup") return;
@@ -64,6 +100,8 @@ function tryReLogin() {
   const user = localStorage.getItem("username");
   const code = localStorage.getItem("relogin_code");
   if (!user || !code) return;
+
+  console.log("Đang thử RE_LOGIN cho user:", user);
 
   sendJson({
     action: "onchat",
@@ -74,9 +112,11 @@ function tryReLogin() {
   });
 }
 
-// Hàm tạo socket duy nhất
 export function getSocket() {
-  if (socket) return socket;
+  // Nếu socket đang connecting hoặc đã open thì return luôn
+  if (socket && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) {
+    return socket;
+  }
 
   setLoading(true);
 
@@ -90,7 +130,6 @@ export function getSocket() {
   return socket;
 }
 
-// Hàm theo dõi tin nhắn từ server
 export function subscribeMessage(handler: message) {
   subscriber = handler;
 
@@ -98,8 +137,6 @@ export function subscribeMessage(handler: message) {
     if (subscriber === handler) subscriber = null;
   };
 }
-
-// Gửi dữ liệu JSON qua WebSocket, tự chờ khi socket chưa mở
 
 export function sendJson(obj: any) {
   const ws = getSocket();
@@ -111,6 +148,7 @@ export function sendJson(obj: any) {
     ws.send(payload);
     return;
   }
+  
   if (ws.readyState === WebSocket.CONNECTING) {
     ws.addEventListener(
       "open",
@@ -121,16 +159,24 @@ export function sendJson(obj: any) {
     );
     return;
   }
+  
   console.warn("Socket chưa OPEN, trạng thái:", ws.readyState);
 }
 
-// Đóng socket
+// Đóng socket thủ công (khi logout)
 export function closeSocket() {
+  isManualClose = true; // Đánh dấu là đóng thủ công
+  
+  if (reconnectTimeout) {
+    clearTimeout(reconnectTimeout);
+    reconnectTimeout = null;
+  }
+  
   if (socket) {
     socket.close();
     socket = null;
   }
+  
   subscriber = null;
+  reconnectAttempts = 0;
 }
-
-
