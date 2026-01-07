@@ -305,8 +305,11 @@ const ChatArea = ({
                   })()}
 
                 {m.type === "call" && (
-                  <div className="call-message">{m.content}</div>
+                    <div className={`call-message ${m.sender}`}>
+                      {m.content}
+                    </div>
                 )}
+
 
                 {(!m.type || m.type === "text") && <p>{m.content}</p>}
 

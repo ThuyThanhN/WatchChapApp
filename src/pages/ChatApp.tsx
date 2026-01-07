@@ -525,7 +525,7 @@ const ChatApp = () => {
         const current = selectedRef.current;
         if (!current) return;
 
-        const me = currentUser;
+        // const me = currentUser;
 
         const mapped: Message[] = msg.data.map((m: any, index: number) => {
           const isMine = m.to === current.name;
