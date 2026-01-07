@@ -64,7 +64,8 @@ function onClose(event: CloseEvent) {
   }
 
   reconnectAttempts++;
-  const delay = RECONNECT_DELAY * reconnectAttempts; // Exponential backoff
+  const delay = 100;
+  setLoading(true);
 
   console.log(`Reconnect attempt ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} sau ${delay}ms`);
 
@@ -101,7 +102,7 @@ function tryReLogin() {
   const code = localStorage.getItem("relogin_code");
   if (!user || !code) return;
 
-  console.log("Đang thử RE_LOGIN cho user:", user);
+  console.log("Đang thử RE_LOGIN cho user:", {user, code});
 
   sendJson({
     action: "onchat",

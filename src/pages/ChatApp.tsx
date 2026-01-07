@@ -450,9 +450,14 @@ const ChatApp = () => {
 
       // RE_LOGIN
       if (msg?.event === "RE_LOGIN") {
+        console.log("RE_LOGIN response:", msg);
         if (msg?.status === "success") {
           console.log("RE_LOGIN thành công");
 
+          const newCode = msg?.data?.["RE_LOGIN_CODE"];
+          if (newCode) {
+            localStorage.setItem("relogin_code", newCode);
+          }
           // ReLogin thành công, load lại dsach
           getUserList();
           return;
