@@ -41,6 +41,40 @@ const ChatApp = () => {
   const [incomingCallerName, setIncomingCallerName] = useState("");
   const [currentCall, setCurrentCall] = useState("");
   const safe = (s: string) => s.replace(/[^a-zA-Z0-9]/g, "_");
+  const PIN_KEY = "pinned_messages_v1";
+
+  const convKey = (c: Conversation) => `${c.type}-${c.name}`;
+
+  const [pinnedMap, setPinnedMap] = useState<Record<string, string[]>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(PIN_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(PIN_KEY, JSON.stringify(pinnedMap));
+  }, [pinnedMap]);
+
+  const togglePin = (messageId: string) => {
+    if (!selected) return;
+
+    const key = convKey(selected);
+
+    setPinnedMap((prev) => {
+      const list = prev[key] || [];
+      const existed = list.includes(messageId);
+
+      const nextList = existed
+          ? list.filter((id) => id !== messageId)
+          : [messageId, ...list];
+
+      return { ...prev, [key]: nextList };
+    });
+  };
+
+  const pinnedIds = selected ? pinnedMap[convKey(selected)] || [] : [];
 
   const toLocalTime = (time: string) => {
     const date = new Date(time);
@@ -742,6 +776,8 @@ const ChatApp = () => {
         onSendVoice={sendVoiceMessage}
         onSendFile={sendFileMessage}
         onStartCall={startCall}
+        pinnedIds={pinnedIds}
+        onTogglePin={togglePin}
       />
 
       {calling && (

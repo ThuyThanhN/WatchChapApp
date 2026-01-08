@@ -5,4 +5,5 @@ export type Message = {
   timestamp: number;
   name?: string;
   type?: "text" | "image" | "video"| "sticker"| "voice" | "file"| "call";
+  pinned?: boolean;
 };
