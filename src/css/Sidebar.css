@@ -7,7 +7,7 @@
 .chat-container {
   display: flex;
   height: 100vh;
-  background: linear-gradient(135deg, var(--wc-cream) 0%, #f8fafa 100%);
+  background: var(--wc-bg-gradient);
 }
 
 .sidebar-overlay {
@@ -18,25 +18,38 @@
   z-index: 40;
 }
 
+body.dark .sidebar-overlay {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
 .sidebar {
   width: 360px;
-  background: white;
+  background: var(--wc-bg-main);
   display: flex;
   flex-direction: column;
   box-shadow: var(--wc-shadow-soft);
   transition: transform 0.3s ease;
   z-index: 50;
+  border-right: 1px solid var(--wc-border);
 }
 
 .sidebar-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   padding: 24px 24px 16px;
-  border-bottom: 1px solid var(--wc-cream);
+  border-bottom: 1px solid var(--wc-border);
+  background: var(--wc-bg-main);
 }
 
 .sidebar-header img {
   cursor: pointer;
+  transition: all 0.2s ease;
+  filter: brightness(0.8);
+}
+
+.sidebar-header img:hover {
+  transform: scale(1.1);
 }
 
 .sidebar-header img:first-child {
@@ -46,19 +59,19 @@
 .sidebar-header h1 {
   font-size: 24px;
   font-weight: 700;
-  background: linear-gradient(
-    135deg,
-    var(--wc-primary) 0%,
-    var(--wc-hero-dark) 100%
-  );
+  color: var(--wc-primary);
   -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+body.dark .sidebar-header h1 {
+  color: var(--wc-text-main);
 }
 
 .search-container {
   position: relative;
   padding: 12px 16px;
+  background: var(--wc-bg-main);
 }
 
 .search-icon {
@@ -66,39 +79,50 @@
   left: 24px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--wc-primary-soft);
+  color: var(--wc-text-secondary);
   pointer-events: none;
+  z-index: 1;
 }
 
 .search-input {
   width: 100%;
   padding: 10px 16px 10px 40px;
-  border: 1px solid var(--wc-cream);
-  border-radius: var(--wc-radius-lg);
-  background-color: var(--wc-cream);
+  border: 1px solid var(--wc-border);
+  border-radius: var(--wc-radius-md);
+  background-color: var(--wc-input-bg);
+  color: var(--wc-text-main);
   font-size: 14px;
   transition: all 0.2s ease;
   outline: none;
 }
 
+.search-input::placeholder {
+  color: var(--wc-text-secondary);
+}
+
 .search-input:focus {
   border-color: var(--wc-primary-soft);
-  background-color: white;
+  background-color: var(--wc-bg-main);
   box-shadow: 0 0 0 3px rgba(104, 174, 166, 0.1);
+}
+
+body.dark .search-input:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
 }
 
 .filter-buttons {
   display: flex;
   gap: 8px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--wc-cream);
+  border-bottom: 1px solid var(--wc-border);
+  background: var(--wc-bg-main);
 }
 
 .filter-btn {
   padding: 6px 16px;
   border: none;
   border-radius: 20px;
-  background-color: var(--wc-cream);
+  background-color: var(--wc-input-bg);
   color: var(--wc-text-main);
   font-size: 13px;
   font-weight: 500;
@@ -107,7 +131,8 @@
 }
 
 .filter-btn:hover {
-  background-color: rgba(104, 174, 166, 0.2);
+  background-color: var(--wc-hover-bg);
+  transform: translateY(-1px);
 }
 
 .filter-btn.active {
@@ -116,9 +141,15 @@
   box-shadow: 0 2px 8px rgba(22, 62, 103, 0.3);
 }
 
+body.dark .filter-btn.active {
+  background-color: var(--wc-primary);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+}
+
 .conversation-list {
   flex: 1;
   overflow-y: auto;
+  background: var(--wc-bg-main);
 }
 
 .conversation-item {
@@ -129,15 +160,20 @@
   border-left: 4px solid transparent;
   transition: all 0.2s ease;
   align-items: flex-start;
+  background: var(--wc-bg-main);
 }
 
 .conversation-item:hover {
-  background-color: var(--wc-cream);
+  background-color: var(--wc-hover-bg);
 }
 
 .conversation-item.active {
-  background-color: rgba(104, 174, 166, 0.12);
+  background-color: var(--wc-hover-bg);
   border-left-color: var(--wc-primary-soft);
+}
+
+body.dark .conversation-item.active {
+  background-color: rgba(59, 130, 246, 0.15);
 }
 
 .avatar-wrapper {
@@ -160,14 +196,18 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
+body.dark .avatar {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
 .online-indicator {
   position: absolute;
   bottom: 0;
   right: 0;
   width: 14px;
   height: 14px;
-  background-color: var(--wc-primary-soft);
-  border: 3px solid white;
+  background-color: var(--wc-online);
+  border: 3px solid var(--wc-bg-main);
   border-radius: 50%;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
@@ -175,6 +215,9 @@
 .conversation-content {
   flex: 1;
   min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .conversation-header {
@@ -196,13 +239,14 @@
 
 .conversation-time {
   font-size: 12px;
-  color: var(--wc-primary-soft);
+  color: var(--wc-text-secondary);
   flex-shrink: 0;
+  font-weight: 500;
 }
 
 .conversation-message {
   font-size: 13px;
-  color: #64748b;
+  color: var(--wc-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -224,6 +268,11 @@
   box-shadow: 0 2px 4px rgba(22, 62, 103, 0.3);
 }
 
+body.dark .unread-badge {
+  background-color: var(--wc-primary);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.4);
+}
+
 @media (max-width: 768px) {
   .chat-container {
     flex-direction: column;
@@ -243,7 +292,121 @@
   }
 }
 
-/* UI tạo phòng và tham gia phòng */
+/* ===== MODAL STYLES ===== */
+.modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+body.dark .modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+.modal-content {
+  background: var(--wc-bg-main);
+  border: 1px solid var(--wc-border);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+body.dark .modal-content {
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--wc-border);
+}
+
+.modal-title {
+  color: var(--wc-text-main);
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+
+.text-muted {
+  color: var(--wc-text-secondary);
+  font-size: 13px;
+}
+
+.btn-close {
+  opacity: 0.6;
+  transition: all 0.2s ease;
+}
+
+.btn-close:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+body.dark .btn-close {
+  filter: invert(1);
+}
+
+.modal-body {
+  padding: 20px 24px;
+}
+
+.form-control {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--wc-border);
+  border-radius: var(--wc-radius-md);
+  background: var(--wc-input-bg);
+  color: var(--wc-text-main);
+  font-size: 14px;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.form-control::placeholder {
+  color: var(--wc-text-secondary);
+}
+
+.form-control:focus {
+  border-color: var(--wc-primary-soft);
+  background: var(--wc-bg-main);
+  box-shadow: 0 0 0 3px rgba(104, 174, 166, 0.1);
+}
+
+body.dark .form-control:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.modal-footer {
+  padding: 16px 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid var(--wc-border);
+}
+
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--wc-radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-danger {
+  background: var(--wc-red);
+  color: white;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
 .btn-create-room,
 .btn-join-room {
   background: linear-gradient(
@@ -254,13 +417,22 @@
   color: white !important;
 }
 
-.conversation-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+body.dark .btn-create-room,
+body.dark .btn-join-room {
+  background: linear-gradient(
+    135deg,
+    var(--wc-primary) 0%,
+    var(--wc-primary-soft) 100%
+  );
 }
 
-.conversation-time {
-  font-size: 12px;
-  color: var(--wc-gray);
+.btn-create-room:hover:not(:disabled),
+.btn-join-room:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(22, 62, 103, 0.4);
+}
+
+body.dark .btn-create-room:hover:not(:disabled),
+body.dark .btn-join-room:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.5);
 }

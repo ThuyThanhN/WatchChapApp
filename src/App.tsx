@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import {  Route, Routes, Navigate } from "react-router-dom";
+import { Route, Routes, Navigate } from "react-router-dom";
 import { getSocket, subscribeSocketLoading } from "./services/wsClient";
 import SocketLoading from "./components/SocketLoading";
 
@@ -16,23 +16,28 @@ function App() {
     getSocket();
   }, []);
 
+  // Kiểm tra theme khi app load
+  useEffect(() => {
+    const saved = localStorage.getItem("theme");
+    if (saved === "dark") {
+      document.body.classList.add("dark");
+    }
+  }, []);
+
   return (
-      <div>
-        {loading && <SocketLoading />}
-        <Routes>
-          // Trang login
-          <Route path="/" element={<Navigate to="/login" replace />} />
-
-          {/* Signup */}
-          <Route path="/signup" element={<Signup />} />
-
-          {/* Login */}
-          <Route path="/login" element={<Login />} />
-
-          {/* Chat */}
-          <Route path="/chat" element={<ChatApp />} />
-        </Routes>
-      </div>
+    <div>
+      {loading && <SocketLoading />}
+      <Routes>
+        // Trang login
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        {/* Signup */}
+        <Route path="/signup" element={<Signup />} />
+        {/* Login */}
+        <Route path="/login" element={<Login />} />
+        {/* Chat */}
+        <Route path="/chat" element={<ChatApp />} />
+      </Routes>
+    </div>
   );
 }
 

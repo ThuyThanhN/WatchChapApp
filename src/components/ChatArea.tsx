@@ -1,11 +1,27 @@
 import "../css/ChatArea.css";
-import { ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon,Mic, Square } from "lucide-react";
+import {
+  ImageIcon,
+  Send,
+  Menu,
+  MoreVertical,
+  LogOut,
+  VideoIcon,
+  Mic,
+  Square,
+  Sun,
+  Moon,
+} from "lucide-react";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/userApi";
 import { useEffect, useState, useRef } from "react";
-import { uploadImage, uploadVideo, uploadVoice, uploadFile, } from "../services/chatApi";
+import {
+  uploadImage,
+  uploadVideo,
+  uploadVoice,
+  uploadFile,
+} from "../services/chatApi";
 import StickerPicker from "../components/StickerPicker";
 
 type Props = {
@@ -53,6 +69,17 @@ const ChatArea = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const [recording, setRecording] = useState(false);
+  const [isDark, setIsDark] = useState(() => {
+    return localStorage.getItem("theme") === "dark";
+  });
+
+  // Chuyển đổi giao diện sáng/tối
+  const toggleTheme = () => {
+    const newIsDark = !isDark;
+    setIsDark(newIsDark);
+    document.body.classList.toggle("dark", newIsDark);
+    localStorage.setItem("theme", newIsDark ? "dark" : "light");
+  };
 
   // Định dạng thời gian
   const formatTime = (ts: number) => {
@@ -102,7 +129,7 @@ const ChatArea = ({
     if (!file) return;
 
     try {
-      const url = await uploadFile(file); // ✅ thêm dòng này
+      const url = await uploadFile(file); // thêm dòng này
       const payload = `file::${file.name}::${file.size}::${url}`;
       onSendFile(payload);
     } catch (err: any) {
@@ -130,9 +157,9 @@ const ChatArea = ({
       mediaRecorder.start();
       setRecording(true);
 
-      console.log("🎤 Đang ghi âm...");
+      console.log("Đang ghi âm...");
     } catch (err) {
-      alert("❌ Trình duyệt chưa được cấp quyền micro");
+      alert("Trình duyệt chưa được cấp quyền micro");
       console.error(err);
     }
   };
@@ -150,7 +177,7 @@ const ChatArea = ({
       console.log("🎧 Ghi xong, size:", blob.size);
 
       if (blob.size === 0) {
-        alert("❌ Không ghi được âm thanh");
+        alert("Không ghi được âm thanh");
         return;
       }
 
@@ -212,9 +239,19 @@ const ChatArea = ({
             </div>
           </div>
           <div className="header-right">
+            {/* Dark/light */}
+            <button
+              onClick={toggleTheme}
+              className="theme-toggle-btn"
+              title={isDark ? "Chế độ sáng" : "Chế độ tối"}
+            >
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            {/* Voice */}
             <button onClick={onStartCall} className="call-btn">
               <i className="fa-solid fa-phone"></i>
             </button>
+
             <button
               className="logout-button"
               onClick={() => setOpenMenu(!openMenu)}
@@ -305,11 +342,8 @@ const ChatArea = ({
                   })()}
 
                 {m.type === "call" && (
-                    <div className={`call-message ${m.sender}`}>
-                      {m.content}
-                    </div>
+                  <div className={`call-message ${m.sender}`}>{m.content}</div>
                 )}
-
 
                 {(!m.type || m.type === "text") && <p>{m.content}</p>}
 

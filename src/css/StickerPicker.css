@@ -23,6 +23,6 @@
 }
 
 .sticker-categories button.active {
-  background: var(--wc-primary-foreground);
-  color: var(--wc-cream);
+  background: var(--wc-primary);
+  color: var(--wc-white);
 }
