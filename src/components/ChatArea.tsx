@@ -1,5 +1,5 @@
 import "../css/ChatArea.css";
-import { ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon,Mic, Square } from "lucide-react";
+import { ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon,Mic, Square, Pin, ChevronDown, MoreHorizontal } from "lucide-react";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
@@ -26,6 +26,8 @@ type Props = {
   onSendVoice: (url: string) => void;
   onSendFile: (payload: string) => void;
   onStartCall: () => void;
+  pinnedIds: string[];
+  onTogglePin: (messageId: string) => void;
 };
 
 const ChatArea = ({
@@ -44,6 +46,8 @@ const ChatArea = ({
   onSendVoice,
   onSendFile,
   onStartCall,
+  pinnedIds,
+  onTogglePin,
 }: Props) => {
   const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState(false);
@@ -53,6 +57,19 @@ const ChatArea = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const [recording, setRecording] = useState(false);
+  const [openMsgMenuId, setOpenMsgMenuId] = useState<string | null>(null);
+  const [openPinnedList, setOpenPinnedList] = useState(false);
+
+  //click ra ngoài đóng menu
+  useEffect(() => {
+    const onDocClick = () => {
+      setOpenMsgMenuId(null);
+      setOpenPinnedList(false);
+    };
+
+    document.addEventListener("click", onDocClick);
+    return () => document.removeEventListener("click", onDocClick);
+  }, []);
 
   // Định dạng thời gian
   const formatTime = (ts: number) => {
@@ -232,11 +249,112 @@ const ChatArea = ({
           </div>
         </header>
       )}
+      {selected && pinnedIds.length > 0 && (
+          <div className="pinned-wrap" onClick={(e) => e.stopPropagation()}>
+            <div className="pinned-bar">
+              <div className="pinned-left">
+                <div className="pinned-title">Tin nhắn</div>
+                <div className="pinned-sub">
+                  {(() => {
+                    const first = messages.find((m) => m.id === pinnedIds[0]);
+                    if (!first) return "";
+                    return (!first.type || first.type === "text")
+                        ? first.content
+                        : first.type === "image"
+                            ? "Ảnh"
+                            : first.type === "video"
+                                ? "Video"
+                                : first.type === "file"
+                                    ? "Tệp"
+                                    : first.type === "sticker"
+                                        ? "Sticker"
+                                        : first.type === "voice"
+                                            ? "Ghi âm"
+                                            : "Tin nhắn";
+                  })()}
+                </div>
+              </div>
+
+              <button
+                  type="button"
+                  className="pinned-countBtn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenPinnedList((v) => !v);
+                  }}
+              >
+                +{pinnedIds.length} ghim <ChevronDown size={16} />
+              </button>
+            </div>
+
+            {/* List ghim tin nhắnn */}
+            {openPinnedList && (
+                <div className="pinned-list">
+                  {pinnedIds.map((id) => {
+                    const m = messages.find((x) => x.id === id);
+                    if (!m) return null;
+
+                    const preview =
+                        !m.type || m.type === "text"
+                            ? m.content
+                            : m.type === "image"
+                                ? "Ảnh"
+                                : m.type === "video"
+                                    ? "Video"
+                                    : m.type === "file"
+                                        ? "Tệp"
+                                        : m.type === "sticker"
+                                            ? "Sticker"
+                                            : m.type === "voice"
+                                                ? "Ghi âm"
+                                                : "Tin nhắn";
+
+                    return (
+                        <div
+                            key={id}
+                            className="pinned-item"
+                            onClick={() => {
+                              document
+                                  .getElementById(`msg-${id}`)
+                                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                              setOpenPinnedList(false);
+                            }}
+                        >
+                          <div className="pinned-icon">
+                            <i className="fa-regular fa-message"></i>
+                          </div>
+
+                          <div className="pinned-itemText">
+                            <div className="pinned-itemTitle">Tin nhắn</div>
+                            <div className="pinned-itemSub">
+                              {m.name}: {preview}
+                            </div>
+                          </div>
+
+                          {/* ✅ chữ Bỏ ghim, bấm là bỏ ghim */}
+                          <button
+                              type="button"
+                              className="pinned-unpinText"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onTogglePin(id);
+                              }}
+                          >
+                            Bỏ ghim
+                          </button>
+                        </div>
+                    );
+
+                  })}
+                </div>
+            )}
+          </div>
+      )}
 
       {/* Messages */}
       <div className="messages-area">
         {messages.map((m) => (
-          <div key={m.id} className={`message-row ${m.sender}`}>
+            <div id={`msg-${m.id}`} key={m.id} className={`message-row ${m.sender}`}>
             <div className="message-content">
               <p className="sender-name">
                 {" "}
@@ -310,6 +428,32 @@ const ChatArea = ({
                     </div>
                 )}
 
+                <div className="msgMore" onClick={(e) => e.stopPropagation()}>
+                  <button
+                      type="button"
+                      className="msgMoreBtn"
+                      onClick={() => setOpenMsgMenuId((cur) => (cur === m.id ? null : m.id))}
+                      title="Tùy chọn"
+                  >
+                    <MoreHorizontal size={18} />
+                  </button>
+
+                  {openMsgMenuId === m.id && (
+                      <div className="msgMenu">
+                        <button
+                            type="button"
+                            className="msgMenuItem"
+                            onClick={() => {
+                              onTogglePin(m.id);
+                              setOpenMsgMenuId(null);
+                            }}
+                        >
+                          <Pin size={16} />
+                          <span>{pinnedIds.includes(m.id) ? "Bỏ ghim" : "Ghim tin nhắn"}</span>
+                        </button>
+                      </div>
+                  )}
+                </div>
 
                 {(!m.type || m.type === "text") && <p>{m.content}</p>}
 

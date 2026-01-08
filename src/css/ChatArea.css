@@ -572,3 +572,213 @@
 .other .call-message {
   color: var(--wc-text-main) !important;
 }
+.pinned-wrap {
+  border-bottom: 1px solid gray;
+}
+
+.pinned-bar {
+  display: flex;
+  align-items: center;
+  padding: 10px 25px;
+}
+
+.pinned-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.pinned-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pinned-sub {
+  font-size: 13px;
+  color: gray;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pinned-countBtn {
+  border: 1px solid lightgray;
+  background: white;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+}
+
+.pinned-countBtn:hover {
+  background: whitesmoke;
+}
+
+.pinned-list {
+  border-top: 1px solid lightgray;
+}
+
+.pinned-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
+  border-top: 1px solid whitesmoke;
+}
+
+.pinned-item:hover {
+  background: whitesmoke;
+}
+
+.pinned-hit {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pinned-icon,
+.pinned-itemText,
+.pinned-unpinText {
+  position: relative;
+  z-index: 2;
+}
+
+.pinned-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid lightgray;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: gray;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+.pinned-itemText {
+  flex: 1;
+  min-width: 0;
+}
+
+.pinned-itemTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pinned-itemSub {
+  font-size: 13px;
+  color: gray;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pinned-unpinText {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: gray;
+  font-size: 14px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.pinned-unpinText:hover {
+  background: lightgray;
+  color: black;
+}
+
+@media (max-width: 768px) {
+  .pinned-bar,
+  .pinned-item {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+.message-bubble {
+  position: relative;
+}
+
+.msgMore {
+  position: absolute;
+  top: 6px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.message-row:hover .msgMore,
+.msgMore:hover {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.message-bubble.user .msgMore {
+  left: -34px;
+}
+
+.message-bubble.other .msgMore {
+  right: -34px;
+}
+
+.msgMoreBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid lightgray;
+  background: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.msgMoreBtn:hover {
+  background: whitesmoke;
+}
+
+.msgMenu {
+  position: absolute;
+  top: 34px;
+  min-width: 130px;
+  background: white;
+  border: 1px solid lightgray;
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  z-index: 80;
+}
+
+.message-bubble.user .msgMenu {
+  right: 0;
+}
+
+.message-bubble.other .msgMenu {
+  left: 0;
+}
+
+.msgMenuItem {
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+
+.msgMenuItem:hover {
+  background: whitesmoke;
+}
+
+.msgMenuItem svg {
+  margin-right: 6px;
+}
