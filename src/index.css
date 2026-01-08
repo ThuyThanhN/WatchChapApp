@@ -1,3 +1,4 @@
+/* Light (Default) */
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   --wc-white: #ffffff;
@@ -6,12 +7,70 @@
   --wc-hero-dark: #084a52;
   --wc-cream: #e6efeb;
   --wc-text-main: #3a3d3f;
-  --wc-radius-xl: 26px;
-  --wc-radius-lg: 18px;
+  --wc-text-secondary: #64748b;
+  --wc-gray: #999999;
   --wc-shadow-soft: 0 24px 60px rgba(0, 0, 0, 0.18);
   --wc-online: #31c55f;
-  --wc-gray: #999999;
-  --wc-primary-foreground: #3b82f6;
-  --wc-orage: #f97316;
   --wc-red: #ef4444;
+  --wc-bg-main: #ffffff;
+  --wc-bg-secondary: #f8fafa;
+  --wc-bg-gradient: linear-gradient(135deg, #e6efeb 0%, #f8fafa 100%);
+  --wc-border: #e6efeb;
+  --wc-message-bg: #ffffff;
+  --wc-message-other-bg: #ffffff;
+  --wc-input-bg: #e6efeb;
+  --wc-hover-bg: rgba(104, 174, 166, 0.08);
+  --wc-radius-sm: 8px;
+  --wc-radius-md: 10px;
+  --wc-radius-lg: 12px;
+  --wc-bule: #3b82f6;
+}
+
+/* Dark */
+body.dark {
+  --wc-white: #0f172a;
+  --wc-primary: #3b82f6;
+  --wc-primary-soft: #60a5fa;
+  --wc-hero-dark: #1e293b;
+  --wc-cream: #1e293b;
+  --wc-text-main: #f1f5f9;
+  --wc-text-secondary: #94a3b8;
+  --wc-gray: #64748b;
+  --wc-shadow-soft: 0 24px 60px rgba(0, 0, 0, 0.9);
+  --wc-online: #22c55e;
+  --wc-red: #ef4444;
+  --wc-bg-main: #0f172a;
+  --wc-bg-secondary: #1e293b;
+  --wc-bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  --wc-border: #334155;
+  --wc-message-bg: #1e293b;
+  --wc-message-other-bg: #334155;
+  --wc-input-bg: #1e293b;
+  --wc-hover-bg: rgba(59, 130, 246, 0.12);
+}
+
+/* Smooth transitions for theme switching */
+* {
+  transition-property: background-color, border-color, color, fill, stroke,
+    box-shadow;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Exclude certain elements from transition */
+*:where(.message-bubble, .avatar, img, video, audio) {
+  transition-property: none;
+}
+
+/* Better scrollbar for dark mode */
+body.dark ::-webkit-scrollbar-track {
+  background: var(--wc-bg-main);
+}
+
+body.dark ::-webkit-scrollbar-thumb {
+  background: var(--wc-border);
+}
+
+body.dark ::-webkit-scrollbar-thumb:hover {
+  background: var(--wc-primary-soft);
 }

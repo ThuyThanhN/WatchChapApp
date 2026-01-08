@@ -1,8 +1,7 @@
 .call-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.9);
-  backdrop-filter: blur(10px);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -20,7 +19,7 @@
 }
 
 .call-modal {
-  background: var(--wc-primary-foreground);
+  background: var(--wc-bule);
   border-radius: 24px;
   padding: 40px;
   width: 90%;
@@ -149,7 +148,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px 22px;
-  border-radius: 16px;
+  border-radius: 50%;
   font-size: 14px;
   font-weight: 600;
 }
