@@ -11,7 +11,7 @@
   min-width: 0;
   background: var(--wc-bg-main);
 }
-
+/*Header*/
 .chat-header {
   display: flex;
   align-items: center;
@@ -770,8 +770,9 @@ body.dark .media-menu {
 }
 
 .message-row.user .file-bubble {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: var(--wc-primary);
+  color: white;
+  border-bottom-right-radius: 4px;
 }
 
 .file-bubble:hover {
@@ -804,7 +805,7 @@ body.dark .file-bubble:hover {
 }
 
 .message-row.user .file-meta {
-  color: rgba(255, 255, 255, 0.8);
+  color: white;
 }
 
 .message-bubble:has(.file-bubble) {
