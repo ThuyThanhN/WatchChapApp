@@ -356,6 +356,12 @@ const ChatArea = ({
 
       {/* Messages */}
       <div className="messages-area">
+        {!selected && (
+            <div className="empty-state">
+              <div className="empty-title">Chưa có tin nhắn nào! </div>
+              <div className="empty-sub">Hãy bắt đầu đoạn chat</div>
+            </div>
+        )}
         {messages.map((m) => (
             <div id={`msg-${m.id}`} key={m.id} className={`message-row ${m.sender}`}>
             <div className="message-content">
