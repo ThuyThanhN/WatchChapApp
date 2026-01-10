@@ -1,27 +1,11 @@
 import "../css/ChatArea.css";
-import {
-  ImageIcon,
-  Send,
-  Menu,
-  MoreVertical,
-  LogOut,
-  VideoIcon,
-  Mic,
-  Square,
-  Pin, ChevronDown, MoreHorizontal,
-  Sun,
-  Moon,
-} from "lucide-react";
+import {ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon, Mic, Square, Pin, ChevronDown, MoreHorizontal, Sun, Moon,} from "lucide-react";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/userApi";
 import { useEffect, useState, useRef } from "react";
-import {
-  uploadImage,
-  uploadVideo,
-  uploadVoice,
-  uploadFile,
+import {uploadImage, uploadVideo, uploadVoice, uploadFile,
 } from "../services/chatApi";
 import StickerPicker from "../components/StickerPicker";
 
@@ -194,7 +178,7 @@ const ChatArea = ({
         type: "audio/webm",
       });
 
-      console.log("🎧 Ghi xong, size:", blob.size);
+      console.log("Ghi xong, size:", blob.size);
 
       if (blob.size === 0) {
         alert("Không ghi được âm thanh");
@@ -299,31 +283,21 @@ const ChatArea = ({
                     const first = messages.find((m) => m.id === pinnedIds[0]);
                     if (!first) return "";
                     return (!first.type || first.type === "text")
-                        ? first.content
-                        : first.type === "image"
-                            ? "Ảnh"
-                            : first.type === "video"
-                                ? "Video"
-                                : first.type === "file"
-                                    ? "Tệp"
-                                    : first.type === "sticker"
-                                        ? "Sticker"
-                                        : first.type === "voice"
-                                            ? "Ghi âm"
-                                            : "Tin nhắn";
+                        ? first.content : first.type === "image"
+                        ? "Ảnh" : first.type === "video"
+                        ? "Video" : first.type === "file"
+                        ? "Tệp" : first.type === "sticker"
+                        ? "Sticker" : first.type === "voice"
+                        ? "Ghi âm" : "Tin nhắn";
                   })()}
                 </div>
               </div>
 
-              <button
-                  type="button"
-                  className="pinned-countBtn"
-                  onClick={(e) => {
+              <button type="button" className="pinned-countBtn" onClick={(e) => {
                     e.stopPropagation();
                     setOpenPinnedList((v) => !v);
-                  }}
-              >
-                +{pinnedIds.length} ghim <ChevronDown size={16} />
+                  }}>
+                + {pinnedIds.length} ghim <ChevronDown size={16} />
               </button>
             </div>
 
@@ -336,30 +310,21 @@ const ChatArea = ({
 
                     const preview =
                         !m.type || m.type === "text"
-                            ? m.content
-                            : m.type === "image"
-                                ? "Ảnh"
-                                : m.type === "video"
-                                    ? "Video"
-                                    : m.type === "file"
-                                        ? "Tệp"
-                                        : m.type === "sticker"
-                                            ? "Sticker"
-                                            : m.type === "voice"
-                                                ? "Ghi âm"
-                                                : "Tin nhắn";
+                            ? m.content : m.type === "image"
+                            ? "Ảnh" : m.type === "video"
+                            ? "Video" : m.type === "file"
+                            ? "Tệp" : m.type === "sticker"
+                            ? "Sticker" : m.type === "voice"
+                            ? "Ghi âm" : "Tin nhắn";
 
                     return (
                         <div
                             key={id}
                             className="pinned-item"
                             onClick={() => {
-                              document
-                                  .getElementById(`msg-${id}`)
-                                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                              document.getElementById(`msg-${id}`) ?.scrollIntoView({ behavior: "smooth", block: "center" });
                               setOpenPinnedList(false);
-                            }}
-                        >
+                            }}>
                           <div className="pinned-icon">
                             <i className="fa-regular fa-message"></i>
                           </div>
@@ -371,20 +336,18 @@ const ChatArea = ({
                             </div>
                           </div>
 
-                          {/* ✅ chữ Bỏ ghim, bấm là bỏ ghim */}
+                          {/* Bỏ ghim*/}
                           <button
                               type="button"
                               className="pinned-unpinText"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onTogglePin(id);
-                              }}
-                          >
+                              }}>
                             Bỏ ghim
                           </button>
                         </div>
                     );
-
                   })}
                 </div>
             )}
@@ -402,11 +365,9 @@ const ChatArea = ({
               </p>
 
               <div className={`message-bubble ${m.sender}`}>
-                {/* Ảnh */}
                 {m.type === "image" && (
                   <img src={m.content} className="chat-image" />
                 )}
-                {/* Video */}
                 {m.type === "video" && (
                   <video src={m.content} className="chat-video" controls />
                 )}
@@ -425,7 +386,7 @@ const ChatArea = ({
                   (() => {
                     const parts = m.content.split("::");
                     const fileName = parts[1] || "file";
-                    const url = parts.slice(3).join("::"); // an toàn nếu url có ::
+                    const url = parts.slice(3).join("::");
 
                     const handleDownload = async () => {
                       if (!url) return;
@@ -445,7 +406,6 @@ const ChatArea = ({
                       document.body.appendChild(a);
                       a.click();
                       a.remove();
-
                       URL.revokeObjectURL(blobUrl);
                     };
 

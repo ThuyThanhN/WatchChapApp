@@ -1,16 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { getSocket, subscribeMessage } from "../services/wsClient";
-import {
-  sendChatToPeople,
-  getUserList,
-  getPeopleChatMes,
-} from "../services/chatApi";
-import {
-  createRoom,
-  sendChatToRoom,
-  joinRoom,
-  getRoomChatMes,
-} from "../services/roomApi";
+import {sendChatToPeople, getUserList, getPeopleChatMes,} from "../services/chatApi";
+import {createRoom, joinRoom, getRoomChatMes,} from "../services/roomApi";
 import { checkUser, checkUserExist } from "../services/userApi";
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
@@ -56,8 +47,6 @@ const ChatApp = () => {
     }
   });
 
-
-  // -------------------------------------------- //
   const { send } = useSendMessage(selected, currentUser);
 
   const sendMessages = (msg: Message | null) => {
@@ -115,11 +104,11 @@ const ChatApp = () => {
     }
   };
 
-  // ------------------------------------------- //
   useEffect(() => {
     localStorage.setItem(PIN_KEY, JSON.stringify(pinnedMap));
   }, [pinnedMap]);
 
+  // Ghim tin nhắn
   const togglePin = (messageId: string) => {
     if (!selected) return;
 
@@ -129,9 +118,7 @@ const ChatApp = () => {
       const list = prev[key] || [];
       const existed = list.includes(messageId);
 
-      const nextList = existed
-        ? list.filter((id) => id !== messageId)
-        : [messageId, ...list];
+      const nextList = existed ? list.filter((id) => id !== messageId) : [messageId, ...list];
 
       return { ...prev, [key]: nextList };
     });
@@ -157,7 +144,6 @@ const ChatApp = () => {
   const getAvatarGradient = (hsl: string) =>
     `linear-gradient(135deg, ${hsl}, ${hsl.replace("55%", "80%")})`;
 
-  // ------------------------------------------------ //
 
   // Xử lý nhấn Enter để gửi tin nhắn (type: text)
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -215,8 +201,6 @@ const ChatApp = () => {
     return "image";
   };
 
-  // -----------------------------------------------------------//
-
   // Xử lý tìm kiếm theo tên user
   const handleSearchUser = (username: string) => {
     const value = username.trim();
@@ -266,31 +250,6 @@ const ChatApp = () => {
     joinRoom(name);
     console.log("Đã gửi yêu cầu tham gia phòng:", name);
   };
-
-  
-
-  // Gửi voice
-  const sendVoiceMessage = (voiceUrl: string) => {
-    if (!selected) return;
-
-    if (selected.type === 1) {
-      sendChatToRoom(selected.name, voiceUrl);
-    } else {
-      sendChatToPeople(selected.name, voiceUrl);
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        sender: "user",
-        content: voiceUrl,
-        timestamp: Date.now(),
-        type: "voice",
-      },
-    ]);
-  };
-
 
   // Hàm chấp nhận cuộc gọi
   const handleAcceptCall = () => {
@@ -567,9 +526,7 @@ const ChatApp = () => {
         if (lastMsg) {
           setConversations((prev) =>
             prev.map((c) =>
-              c.name === current.name
-                ? { ...c, lastTime: lastMsg.timestamp }
-                : c
+              c.name === current.name ? { ...c, lastTime: lastMsg.timestamp } : c
             )
           );
         }
