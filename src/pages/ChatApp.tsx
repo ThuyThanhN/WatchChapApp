@@ -20,6 +20,9 @@ import { ref, set, onValue, remove } from "firebase/database";
 import { db } from "../services/firebase";
 import VoiceCall from "../components/VoiceCall";
 
+// Test
+import { useSendMessage } from "../hooks/useSendMessage";
+
 const ChatApp = () => {
   const [currentUser, setCurrentUser] = useState(
     localStorage.getItem("username") || ""
@@ -53,6 +56,66 @@ const ChatApp = () => {
     }
   });
 
+
+  // -------------------------------------------- //
+  const { send } = useSendMessage(selected, currentUser);
+
+  const sendMessages = (msg: Message | null) => {
+    if (!msg) return;
+    setMessages((prev) => [...prev, msg]);
+  };
+
+  // Gửi sticker
+  const handleSendSticker = (content: string) => {
+    sendMessages(send("sticker", content));
+
+    // Đẩy cuộc hội thoại lên đầu danh sách khi nhắn tin
+    if (selected) {
+      moveConversationToTop(selected.name, Date.now());
+    }
+  };
+
+  // Gửi ảnh
+  const handleSendImage = (content: string) => {
+    sendMessages(send("image", content));
+
+     // Đẩy cuộc hội thoại lên đầu danh sách khi nhắn tin
+    if (selected) {
+      moveConversationToTop(selected.name, Date.now());
+    }
+  };
+
+  // Gửi video
+  const handleSendVideo = (content: string) => {
+    sendMessages(send("video", content));
+
+     // Đẩy cuộc hội thoại lên đầu danh sách khi nhắn tin
+    if (selected) {
+      moveConversationToTop(selected.name, Date.now());
+    }
+  };
+
+  // Gửi voice
+  const handleSendVoice = (content: string) => {
+    sendMessages(send("voice", content));
+
+     // Đẩy cuộc hội thoại lên đầu danh sách khi nhắn tin
+    if (selected) {
+      moveConversationToTop(selected.name, Date.now());
+    }
+  };
+
+  // Gửi file
+  const handleSendFile = (content: string) => {
+    sendMessages(send("file", content));
+
+     // Đẩy cuộc hội thoại lên đầu danh sách khi nhắn tin
+    if (selected) {
+      moveConversationToTop(selected.name, Date.now());
+    }
+  };
+
+  // ------------------------------------------- //
   useEffect(() => {
     localStorage.setItem(PIN_KEY, JSON.stringify(pinnedMap));
   }, [pinnedMap]);
@@ -67,8 +130,8 @@ const ChatApp = () => {
       const existed = list.includes(messageId);
 
       const nextList = existed
-          ? list.filter((id) => id !== messageId)
-          : [messageId, ...list];
+        ? list.filter((id) => id !== messageId)
+        : [messageId, ...list];
 
       return { ...prev, [key]: nextList };
     });
@@ -94,12 +157,37 @@ const ChatApp = () => {
   const getAvatarGradient = (hsl: string) =>
     `linear-gradient(135deg, ${hsl}, ${hsl.replace("55%", "80%")})`;
 
-  // Xử lý nhấn Enter để gửi tin nhắn
+  // ------------------------------------------------ //
+
+  // Xử lý nhấn Enter để gửi tin nhắn (type: text)
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
+  };
+
+  const handleSend = () => {
+    if (!inputText.trim() || !selected) return;
+
+    sendMessages(send("text", inputText));
+
+    if (selected) {
+      moveConversationToTop(selected.name, Date.now());
+    }
+
+    setInputText("");
+  };
+
+  // Hàm di chuyển cuộc trò chuyện lên đầu danh sách
+  const moveConversationToTop = (name: string, time: number) => {
+    setConversations((prev) => {
+      const target = prev.find((c) => c.name === name);
+      if (!target) return prev;
+
+      const updated = { ...target, lastTime: time };
+      return [updated, ...prev.filter((c) => c.name !== name)];
+    });
   };
 
   const parseMessageType = (mes: string): Message["type"] => {
@@ -127,62 +215,7 @@ const ChatApp = () => {
     return "image";
   };
 
-  // Hàm di chuyển cuộc trò chuyện lên đầu danh sách
-  const moveConversationToTop = (name: string, time: number) => {
-    setConversations((prev) => {
-      const target = prev.find((c) => c.name === name);
-      if (!target) return prev;
-
-      const updated = { ...target, lastTime: time };
-
-      return [updated, ...prev.filter((c) => c.name !== name)];
-    });
-  };
-
-  // Hàm xử lý gửi tin nhắn
-  const handleSend = () => {
-    if (!inputText.trim() || !selected) return;
-
-    let messageType: Message["type"] = "text";
-
-    if (inputText.startsWith("file::")) {
-      messageType = "file";
-    } else if (inputText.startsWith("http")) {
-      if (inputText.includes("giphy.com")) messageType = "sticker";
-      else if (inputText.endsWith(".mp4")) messageType = "video";
-      else messageType = "image";
-    }
-
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      sender: "user",
-      name: currentUser,
-      content: inputText,
-      timestamp: Date.now(),
-      type: messageType,
-    };
-
-    // Hiển thị tin nhắn ngay khi nhấn Enter hoặc nhấn nút gửi
-    setMessages((prev) => [...prev, newMessage]);
-
-    // Cập nhật thời gian cuối cùng trong Sidebar
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.name === selected.name ? { ...c, lastTime: Date.now() } : c
-      )
-    );
-
-    moveConversationToTop(selected.name, Date.now());
-
-    // Gửi tin nhắn lên server
-    if (selected.type === 1) {
-      sendChatToRoom(selected.name, inputText);
-    } else {
-      sendChatToPeople(selected.name, inputText);
-    }
-
-    setInputText("");
-  };
+  // -----------------------------------------------------------//
 
   // Xử lý tìm kiếm theo tên user
   const handleSearchUser = (username: string) => {
@@ -222,75 +255,19 @@ const ChatApp = () => {
 
   // Tham gia phòng
   const handleJoinRoom = (name: string) => {
+    const existed = conversations.find((c) => c.type === 1 && c.name === name);
+
+    if (existed) {
+      alert("Bạn đã tham gia phòng này rồi");
+      setSelected(existed);
+      return;
+    }
+
     joinRoom(name);
     console.log("Đã gửi yêu cầu tham gia phòng:", name);
   };
 
-  // Gửi ảnh
-  const sendImageMessage = (imageUrl: string) => {
-    if (!selected) return;
-
-    if (selected.type === 1) {
-      sendChatToRoom(selected.name, imageUrl);
-    } else {
-      sendChatToPeople(selected.name, imageUrl);
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        sender: "user",
-        content: imageUrl,
-        timestamp: Date.now(),
-        type: "image",
-      },
-    ]);
-  };
-
-  // Gửi video
-  const sendVideoMessage = (videoUrl: string) => {
-    if (!selected) return;
-
-    if (selected.type === 1) {
-      sendChatToRoom(selected.name, videoUrl);
-    } else {
-      sendChatToPeople(selected.name, videoUrl);
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        sender: "user",
-        content: videoUrl,
-        timestamp: Date.now(),
-        type: "video",
-      },
-    ]);
-  };
-
-  // Gửi sticker
-  const sendSticker = (stickerUrl: string) => {
-    if (!selected) return;
-
-    if (selected.type === 1) {
-      sendChatToRoom(selected.name, stickerUrl);
-    } else {
-      sendChatToPeople(selected.name, stickerUrl);
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        sender: "user",
-        content: stickerUrl,
-        timestamp: Date.now(),
-        type: "sticker",
-      },
-    ]);
-  };
+  
 
   // Gửi voice
   const sendVoiceMessage = (voiceUrl: string) => {
@@ -314,27 +291,7 @@ const ChatApp = () => {
     ]);
   };
 
-  // Gửi file
-  const sendFileMessage = (filePayload: string) => {
-    if (!selected) return;
 
-    if (selected.type === 1) {
-      sendChatToRoom(selected.name, filePayload);
-    } else {
-      sendChatToPeople(selected.name, filePayload);
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        sender: "user",
-        content: filePayload,
-        timestamp: Date.now(),
-        type: "file",
-      },
-    ]);
-  };
   // Hàm chấp nhận cuộc gọi
   const handleAcceptCall = () => {
     const callerSafe = safe(incomingCallerName);
@@ -770,11 +727,11 @@ const ChatApp = () => {
         setSidebarOpen={setSidebarOpen}
         getAvatarGradient={getAvatarGradient}
         userStatus={userStatus}
-        onSendImage={sendImageMessage}
-        onSendVideo={sendVideoMessage}
-        onSendSticker={sendSticker}
-        onSendVoice={sendVoiceMessage}
-        onSendFile={sendFileMessage}
+        onSendImage={handleSendImage}
+        onSendVideo={handleSendVideo}
+        onSendSticker={handleSendSticker}
+        onSendVoice={handleSendVoice}
+        onSendFile={handleSendFile}
         onStartCall={startCall}
         pinnedIds={pinnedIds}
         onTogglePin={togglePin}
