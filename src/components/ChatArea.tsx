@@ -130,6 +130,7 @@ const ChatArea = ({
     const imageUrl = await uploadImage(file);
     onSendImage(imageUrl);
   };
+  
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
