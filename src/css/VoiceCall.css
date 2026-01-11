@@ -180,8 +180,16 @@
 }
 
 .control-btn.muted {
-  background: var(--wc-red);
+  background: rgba(255, 255, 255, 0.15);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.7);
 }
+
+.control-btn.speaker-on {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.12);
+}
+
 
 .control-btn.end-call {
   background: var(--wc-red);

@@ -1,16 +1,11 @@
-import type { ILocalAudioTrack, IAgoraRTCClient, IRemoteAudioTrack, } from "agora-rtc-sdk-ng";
+import type { IAgoraRTCClient, ILocalAudioTrack, IRemoteAudioTrack, IAgoraRTCRemoteUser, } from "agora-rtc-sdk-ng";
+
 import { useEffect, useRef, useState } from "react";
 import "../css/VoiceCall.css";
 
 // Agora App ID
 const APP_ID = "aec90292d1744a28bbecb168f60f6e6f";
 
-/**
- * Props truyền từ ChatApp
- * - channel: tên channel Agora (đã được sync qua Firebase)
- * - onEnd: kết thúc cuộc gọi
- * - onAccept/onReject: xử lý khi nhận cuộc gọi đến
- */
 interface VoiceCallProps {
   channel: string;
   onEnd: () => void;
@@ -18,7 +13,7 @@ interface VoiceCallProps {
   onReject?: () => void;
   callerName?: string;
   isIncoming?: boolean;
-   ended?: boolean;
+  ended?: boolean;
 }
 
 export default function VoiceCall({
@@ -30,46 +25,102 @@ export default function VoiceCall({
   isIncoming = false,
   ended = false,
 }: VoiceCallProps) {
-  useEffect(() => {
-  if (ended) {
-    cleanupCall();
-  }
-}, [ended]);
   const agoraRef = useRef<any>(null);
   const clientRef = useRef<IAgoraRTCClient | null>(null);
 
   const [isMuted, setIsMuted] = useState(false);
   const [localTrack, setLocalTrack] = useState<ILocalAudioTrack | null>(null);
-  const [callStatus, setCallStatus] = useState<"ringing" | "connected">(
-    isIncoming ? "ringing" : "connected"
-  );
+  const [callStatus, setCallStatus] = useState<
+    "ringing" | "connected" | "ended"
+  >(isIncoming ? "ringing" : "connected");
 
-  // Nếu là người gọi → join Agora ngay
-  // Nếu là người nhận → chờ Accept
-  // Người gọi → auto join
+  const hasJoinedRef = useRef(false);
+  const remoteTracksRef = useRef<IRemoteAudioTrack[]>([]);
+  const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
+
+  // Join cho người gọi (caller)
   useEffect(() => {
-    if (!isIncoming) {
+    if (!isIncoming && !hasJoinedRef.current) {
       startCall();
     }
+  }, [isIncoming]);
 
-    return () => {
-      cleanupCall(); 
+  // Khi call kết thúc từ phía bên kia -> đóng Agora 
+  useEffect(() => {
+    if (!ended) return;
+
+    console.log("Call ended → force cleanup Agora");
+
+    const forceCleanup = async () => {
+      try {
+        if (clientRef.current && localTrack) {
+          await clientRef.current.unpublish(localTrack);
+        }
+
+        localTrack?.stop();
+        localTrack?.close();
+
+        await clientRef.current?.leave();
+      } catch (e) {
+        console.warn("Force cleanup error:", e);
+      } finally {
+        clientRef.current = null;
+        agoraRef.current = null;
+        setLocalTrack(null);
+      }
     };
-  }, []);
+
+    forceCleanup();
+  }, [ended]);
+
+ 
+  // Khi call kết thúc -> hiển thị thông báo lên UI
+  useEffect(() => {
+    if (ended) {
+      setCallStatus("ended");
+
+      const muteMic = async () => {
+        if (localTrack) {
+          try {
+            await localTrack.setEnabled(false);
+            setIsMuted(true);
+            console.log("Đã tắt mic khi cuộc gọi kết thúc");
+          } catch (e) {
+            console.error("Lỗi khi tắt mic:", e);
+          }
+        }
+      };
+
+      muteMic();
+
+      const timer = setTimeout(() => {
+        cleanupCall();
+      }, 2000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [ended, localTrack]);
+
 
   const cleanupCall = async () => {
     try {
+      remoteTracksRef.current.forEach((track) => {
+        track.stop();
+      });
+      remoteTracksRef.current = [];
+
       if (clientRef.current && localTrack) {
         await clientRef.current.unpublish(localTrack);
       }
 
-      localTrack?.stop(); 
+      localTrack?.stop();
       localTrack?.close();
 
       await clientRef.current?.leave();
     } catch (e) {
       console.warn("Cleanup error:", e);
     } finally {
+      hasJoinedRef.current = false;
       clientRef.current = null;
       agoraRef.current = null;
       setLocalTrack(null);
@@ -77,8 +128,14 @@ export default function VoiceCall({
   };
 
   const startCall = async () => {
+    if (clientRef.current) {
+      console.warn("Agora client đã tồn tại, bỏ qua join");
+      return;
+    }
+
+    hasJoinedRef.current = true;
+
     try {
-      // Lazy load Agora SDK
       if (!agoraRef.current) {
         const mod = await import("agora-rtc-sdk-ng");
         agoraRef.current = mod.default;
@@ -86,57 +143,129 @@ export default function VoiceCall({
 
       const AgoraRTC = agoraRef.current;
 
-      if (!clientRef.current) {
-        clientRef.current = AgoraRTC.createClient({
-          mode: "rtc",
-          codec: "vp8",
-        });
-      }
+      const client = AgoraRTC.createClient({
+        mode: "rtc",
+        codec: "vp8",
+      });
 
-      const client = clientRef.current!;
+      clientRef.current = client;
 
-      // Tham gia channel
+      client.on(
+        "user-published",
+        async (user: IAgoraRTCRemoteUser, mediaType: "audio" | "video") => {
+          await client.subscribe(user, mediaType);
+
+          if (mediaType === "audio") {
+            const remoteTrack = user.audioTrack as IRemoteAudioTrack;
+            remoteTracksRef.current.push(remoteTrack); 
+            // 🔊 chỉ play khi loa đang bật
+            if (!isSpeakerMuted) {
+              remoteTrack.play();
+            }
+          }
+        }
+      );
+
+      client.on("user-unpublished", (user: IAgoraRTCRemoteUser) => {
+        console.log("Remote user unpublished audio", user.uid);
+
+        if (user.audioTrack) {
+          user.audioTrack.stop();
+        }
+
+        remoteTracksRef.current = remoteTracksRef.current.filter(
+          (t) => t !== user.audioTrack
+        );
+      });
+
+      client.on("user-left", (user: IAgoraRTCRemoteUser) => {
+        user.audioTrack?.stop();
+        remoteTracksRef.current = [];
+      });
+
       await client.join(APP_ID, channel, null);
 
-      // Tạo audio track từ microphone
-      const track = await AgoraRTC.createMicrophoneAudioTrack();
+      const track = await AgoraRTC.createMicrophoneAudioTrack({
+        AEC: true,
+        AGC: true,
+        ANS: true,
+        encoderConfig: "speech_standard",
+      });
+
       setLocalTrack(track);
       await client.publish(track);
 
-      // Lắng nghe user-published để phát audio của người khác
-      client.on("user-published", async (user, mediaType) => {
-        await client.subscribe(user, mediaType);
-        if (mediaType === "audio") {
-          const remoteTrack = user.audioTrack as IRemoteAudioTrack;
-          remoteTrack.play();
-        }
-      });
-
       setCallStatus("connected");
-    } catch (error) {
-      console.error("Lỗi voice call:", error);
+    } catch (e) {
+      hasJoinedRef.current = false;
+      console.error("Voice call error:", e);
     }
   };
 
-  // Xử lý khi nhấn nút Accept tham gia cuộc gọi và báo về ChatApp
+  // Xử lý khi nhấn nút Accept
   const handleAccept = () => {
-    startCall();
+    if (!hasJoinedRef.current) {
+      startCall();
+    }
     onAccept?.();
   };
 
-  // Xử lý khi nhấn nút Reject từ chối cuộc gọi và báo về ChatApp
+  // Xử lý khi nhấn nút Reject
   const handleReject = () => {
     onReject?.();
   };
 
-  const toggleMute = () => {
-    if (localTrack) {
-      if (isMuted) {
-        localTrack.setEnabled(true);
-      } else {
-        localTrack.setEnabled(false);
+  const toggleMute = async () => {
+    if (!localTrack || callStatus !== "connected") return;
+
+    await localTrack.setEnabled(isMuted);
+    setIsMuted(!isMuted);
+  };
+
+  const toggleSpeaker = () => {
+    if (callStatus !== "connected") return;
+
+    if (isSpeakerMuted) {
+      // Bật loa
+      remoteTracksRef.current.forEach((track) => track.play());
+    } else {
+      // Tắt loa
+      remoteTracksRef.current.forEach((track) => track.stop());
+    }
+
+    setIsSpeakerMuted(!isSpeakerMuted);
+  };
+
+  const handleEndCall = async () => {
+    try {
+      // Tắt mic 
+      if (localTrack) {
+        await localTrack.setEnabled(false);
+        setIsMuted(true);
       }
-      setIsMuted(!isMuted);
+
+      // Unpublish mic 
+      if (clientRef.current && localTrack) {
+        await clientRef.current.unpublish(localTrack);
+      }
+
+      // Stop & close mic
+      localTrack?.stop();
+      localTrack?.close();
+      setLocalTrack(null);
+
+      // Leave channel
+      await clientRef.current?.leave();
+    } catch (e) {
+      console.error("End call error:", e);
+    } finally {
+      hasJoinedRef.current = false;
+      clientRef.current = null;
+      agoraRef.current = null;
+
+      setCallStatus("ended");
+
+      onEnd();
     }
   };
 
@@ -150,11 +279,19 @@ export default function VoiceCall({
           <div className="call-status">
             <div
               className={`status-indicator ${
-                callStatus === "connected" ? "pulse" : "ringing"
+                callStatus === "connected"
+                  ? "pulse"
+                  : callStatus === "ended"
+                  ? "ended"
+                  : "ringing"
               }`}
             ></div>
             <span>
-              {callStatus === "ringing" ? "Cuộc gọi đến..." : "Đang gọi..."}
+              {callStatus === "ringing"
+                ? "Cuộc gọi đến..."
+                : callStatus === "ended"
+                ? "Cuộc gọi đã kết thúc"
+                : "Đang gọi..."}
             </span>
           </div>
         </div>
@@ -191,15 +328,22 @@ export default function VoiceCall({
           <div className="call-info">
             <h2>{displayName}</h2>
             <p className="call-duration">
-              {callStatus === "connected"
+              {callStatus === "ended"
+                ? "Đã kết thúc"
+                : callStatus === "connected"
                 ? "Đang trong cuộc gọi"
                 : "Đang đổ chuông..."}
             </p>
           </div>
         </div>
 
-        {/* Controls */}
-        {callStatus === "ringing" ? (
+        {callStatus === "ended" ? (
+          <div className="call-controls ended">
+            <p style={{ color: "#666", fontSize: "14px", marginTop: "20px" }}>
+              Cuộc gọi đã kết thúc
+            </p>
+          </div>
+        ) : callStatus === "ringing" ? (
           <div className="call-controls incoming">
             <button
               className="control-btn reject-btn"
@@ -239,42 +383,30 @@ export default function VoiceCall({
               title={isMuted ? "Bật mic" : "Tắt mic"}
             >
               {isMuted ? (
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z" />
-                </svg>
+                <i className="fa-solid fa-microphone-slash"></i>
               ) : (
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z" />
-                </svg>
+                <i className="fa-solid fa-microphone"></i>
               )}
             </button>
 
             <button
               className="control-btn end-call"
-              onClick={() => {
-                cleanupCall();
-                onEnd();
-              }}
+              onClick={handleEndCall}
               title="Kết thúc"
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z" />
-              </svg>
+              <i className="fa-solid fa-phone"></i>
+            </button>
+
+            <button
+              className={`control-btn ${isSpeakerMuted ? "speaker-on " : ""}`}
+              onClick={toggleSpeaker}
+              title={isSpeakerMuted ? "Bật loa" : "Tắt loa"}
+            >
+              {isSpeakerMuted ? (
+                <i className="fa-solid fa-volume-xmark"></i>
+              ) : (
+                <i className="fa-solid fa-volume-high"></i>
+              )}
             </button>
           </div>
         )}
