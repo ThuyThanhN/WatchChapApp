@@ -29,6 +29,7 @@ type Props = {
   onStartCall: () => void;
   pinnedIds: string[];
   onTogglePin: (messageId: string) => void;
+  renderCallMessage: (content: string, sender: "user" | "other") => string;
 };
 
 const ChatArea = ({
@@ -49,6 +50,7 @@ const ChatArea = ({
   onStartCall,
   pinnedIds,
   onTogglePin,
+   renderCallMessage
 }: Props) => {
   const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState(false);
@@ -84,6 +86,11 @@ const ChatArea = ({
     return () => document.removeEventListener("click", onDocClick);
   }, []);
 
+  // Kéo xuống cuối danh sách khi có tin nhắn
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
   // Định dạng thời gian
   const formatTime = (ts: number) => {
     const date = new Date(ts);
@@ -115,9 +122,6 @@ const ChatArea = ({
     onSendImage(imageUrl);
   };
   
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
 
   // Gửi video
   const handleSelectVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -362,8 +366,8 @@ const ChatArea = ({
               <div className="empty-sub">Hãy bắt đầu đoạn chat</div>
             </div>
         )}
-        {messages.map((m) => (
-            <div id={`msg-${m.id}`} key={m.id} className={`message-row ${m.sender}`}>
+        {messages.map((m, index) => (
+            <div id={`msg-${m.id}`} key={`${m.id}-${index}`} className={`message-row ${m.sender}`}>
             <div className="message-content">
               <p className="sender-name">
                 {" "}
@@ -429,7 +433,7 @@ const ChatArea = ({
                   })()}
 
                 {m.type === "call" && (
-                  <div className={`call-message ${m.sender}`}>{m.content}</div>
+                  <div className={`call-message ${m.sender}`}>{renderCallMessage(m.content, m.sender)}</div>
                 )}
 
                 <div className="msgMore" onClick={(e) => e.stopPropagation()}>

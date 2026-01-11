@@ -6,4 +6,5 @@ export type Message = {
   name?: string;
   type?: "text" | "image" | "video" | "sticker" | "voice" | "file" | "call";
   pinned?: boolean;
+  isLocal?: boolean;
 };
