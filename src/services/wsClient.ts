@@ -2,7 +2,6 @@ let socket: WebSocket | null = null;
 let reconnectTimeout: number | null = null; 
 let reconnectAttempts = 0;
 const MAX_RECONNECT_ATTEMPTS = 20;
-const RECONNECT_DELAY = 1000;
 
 type message = (data: any) => void;
 let subscriber: message | null = null;

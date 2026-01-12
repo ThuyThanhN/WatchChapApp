@@ -7,6 +7,8 @@ import Signup from "./pages/Signup";
 import ChatApp from "./pages/ChatApp";
 import Login from "./pages/Login";
 
+import "react-toastify/dist/ReactToastify.css";
+
 function App() {
   const [loading, setLoading] = useState(false);
 
@@ -37,6 +39,7 @@ function App() {
         {/* Chat */}
         <Route path="/chat" element={<ChatApp />} />
       </Routes>
+
     </div>
   );
 }
