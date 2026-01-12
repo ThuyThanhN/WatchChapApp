@@ -6,7 +6,7 @@ import SocketLoading from "./components/SocketLoading";
 import Signup from "./pages/Signup";
 import ChatApp from "./pages/ChatApp";
 import Login from "./pages/Login";
-
+import { Toaster } from "react-hot-toast";
 import "react-toastify/dist/ReactToastify.css";
 
 function App() {
@@ -40,6 +40,8 @@ function App() {
         <Route path="/chat" element={<ChatApp />} />
       </Routes>
 
+
+       <Toaster position="top-right" />
     </div>
   );
 }

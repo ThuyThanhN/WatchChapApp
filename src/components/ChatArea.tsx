@@ -231,15 +231,10 @@ const ChatArea = ({
             </div>
 
             <div className="header-info">
-              {/* Tên user hoặc nhóm */}
               <h2>{selected.name}</h2>
-              {/* Trạng thái người dùng */}
-              {selected?.type === 0 && userStatus !== null && (
-                <div
-                  className={
-                    userStatus ? "user-status online" : "user-status offline"
-                  }
-                >
+
+              {selected.type === 0 && userStatus !== null && (
+                <div className={userStatus ? "user-status online" : "user-status offline"}>
                   {userStatus ? "Đang hoạt động" : "Ngoại tuyến"}
                 </div>
               )}
