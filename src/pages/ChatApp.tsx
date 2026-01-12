@@ -1,10 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { getSocket, subscribeMessage } from "../services/wsClient";
-import {
-  sendChatToPeople,
-  getUserList,
-  getPeopleChatMes,
-} from "../services/chatApi";
+import { sendChatToPeople, getUserList, getPeopleChatMes, } from "../services/chatApi";
 import { createRoom, joinRoom, getRoomChatMes } from "../services/roomApi";
 import { checkUser, checkUserExist } from "../services/userApi";
 import Sidebar from "../components/Sidebar";
@@ -150,9 +146,15 @@ const ChatApp = () => {
 
   const pinnedIds = selected ? pinnedMap[convKey(selected)] || [] : [];
 
-  const toLocalTime = (time: string) => {
-    const date = new Date(time);
-    return date.getTime() + 7 * 60 * 60 * 1000;
+  const toLocalTime = (t: any): number => {
+    if (!t) return Date.now();
+
+    const d = new Date(t);
+    if (isNaN(d.getTime())) return Date.now();
+
+    // Backend trả UTC → cộng +7h cho VN
+    const VN_OFFSET = 7 * 60 * 60 * 1000;
+    return d.getTime() + VN_OFFSET;
   };
 
 
@@ -434,7 +436,7 @@ const ChatApp = () => {
         if (!Array.isArray(history)) return;
 
         const mapped: Message[] = history.map((m: any, index: number) => ({
-           id: `${index}`,
+          id: `${index}`,
           sender: m.name === currentUser ? "user" : "other",
           name: m.name,
           content: m.mes,
@@ -471,7 +473,7 @@ const ChatApp = () => {
           const isMine = m.to === current.name;
 
           return {
-             id: `${index}`,
+            id: `${index}`,
             sender: isMine ? "user" : "other",
             name: isMine ? currentUser : current.name,
             content: m.mes,
@@ -504,21 +506,46 @@ const ChatApp = () => {
         }
       }
 
-      // SEND_CHAT
+    // SEND_CHAT
       if (msg.event === "SEND_CHAT") {
         const current = selectedRef.current;
-        if (!current) return;
+        if (!msg.data || !current) return;
 
-        // reload lại lịch sử
-        if (current.type === 0) {
-          getPeopleChatMes(current.name, 1);
-          moveConversationToTop(current.name, Date.now());
+        const { id, name, to, mes, type, createAt } = msg.data;
+        const isMine = name === currentUser;
+
+        const conversationName =
+          type === 1
+            ? to                   // room
+            : isMine
+              ? to                 // người gửi
+              : name;              // người nhận
+
+        // Chỉ append tin nhắn khi message thuộc đúng hộp thoại đang mở
+        // Room: đang mở đúng room đó
+        // Chat cá nhân: đang mở đúng user đó
+        const shouldAppend =
+          (type === 1 && current.type === 1 && current.name === conversationName) ||
+          (type !== 1 && current.name === conversationName);
+
+        if (!shouldAppend) {
+          moveConversationToTop(conversationName, toLocalTime(createAt));
+          return;
         }
 
-        if (current.type === 1) {
-          getRoomChatMes(current.name, 1);
-          moveConversationToTop(current.name, Date.now());
-        }
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: String(id),
+            sender: isMine ? "user" : "other",
+            name,
+            content: mes,
+            timestamp: toLocalTime(createAt),
+            type: parseMessageType(mes),
+          },
+        ]);
+
+        moveConversationToTop(conversationName, toLocalTime(createAt));
       }
 
       // CHECK_USER_ONLINE
@@ -541,6 +568,19 @@ const ChatApp = () => {
 
     getSocket();
     getUserList();
+
+     if (!selected) return;
+
+
+    if (selected.type === 0) {
+      // chat cá nhân
+      getPeopleChatMes(selected.name, 1);
+    }   
+    
+    if (selected.type === 1) {
+      // Chỉ load khi là phòng
+      getRoomChatMes(selected.name, 1);
+    }
 
     return () => {
       unsubscribe();

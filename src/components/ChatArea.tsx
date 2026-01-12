@@ -5,8 +5,7 @@ import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/userApi";
 import { useEffect, useState, useRef } from "react";
-import {uploadImage, uploadVideo, uploadVoice, uploadFile,
-} from "../services/chatApi";
+import {uploadImage, uploadVideo, uploadVoice, uploadFile, } from "../services/chatApi";
 import StickerPicker from "../components/StickerPicker";
 
 type Props = {
@@ -467,6 +466,7 @@ const ChatArea = ({
 
                 <span className="message-time">{formatTime(m.timestamp)}</span>
               </div>
+              
             </div>
           </div>
         ))}
