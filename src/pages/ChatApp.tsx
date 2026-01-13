@@ -11,6 +11,7 @@ import VoiceCall from "../components/VoiceCall";
 import { useSendMessage } from "../hooks/useSendMessage";
 import { useVoiceCall } from "../hooks/useVoiceCall";
 import { showChatToast } from "../utils/chatToast";
+import {Search} from "lucide-react";
 
 const ChatApp = () => {
   const [currentUser, setCurrentUser] = useState(
@@ -739,142 +740,110 @@ const ChatApp = () => {
   return (
     <div className="chat-container">
 
-      {/* ====== Modal Search Message (inline, no new file) ====== */}
+      {/* ====== Search Message Right Panel ====== */}
       {searchOpen && (
-          <div
-              style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(0,0,0,.35)",
-                zIndex: 9999,
-              }}
-              onClick={() => setSearchOpen(false)}
-          >
+          <>
+            {/* backdrop (click để đóng) */}
             <div
-                style={{
-                  width: "min(860px, calc(100% - 24px))",
-                  maxHeight: "80vh",
-                  background: "white",
-                  borderRadius: 14,
-                  boxShadow: "0 20px 60px rgba(0,0,0,.25)",
-                  position: "absolute",
-                  top: "10%",
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  display: "flex",
-                  flexDirection: "column",
-                  overflow: "hidden",
-                }}
+                className="msgSearchBackdrop"
+                onClick={() => setSearchOpen(false)}
+            />
+
+            {/* right panel */}
+            <aside
+                className={`msgSearchPanel ${searchOpen ? "open" : ""}`}
                 onClick={(e) => e.stopPropagation()}
             >
-              <div
-                  style={{
-                    padding: "12px 14px",
-                    borderBottom: "1px solid rgba(0,0,0,.08)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                  }}
-              >
-                <div style={{ fontWeight: 700 }}>Tìm kiếm tin nhắn</div>
+              <div className="msgSearchHeader">
+                <button
+                    className="msgSearchClose"
+                    onClick={() => setSearchOpen(false)}
+                    title="Đóng"
+                >
+                  ×
+                </button>
+                <div className="msgSearchTitle">Tìm kiếm</div>
+              </div>
 
+              <div className="msgSearchInputWrap">
+                <div className="msgSearchInputIcon"><Search size={16} /></div>
                 <input
                     id="message-search-input"
+                    className="msgSearchInput"
                     value={searchKeyword}
                     onChange={(e) => {
                       const v = e.target.value;
                       setSearchKeyword(v);
 
-                      // debounce 200ms cho mượt
                       (window as any).__msT && clearTimeout((window as any).__msT);
                       (window as any).__msT = setTimeout(() => runMessageSearch(v), 200);
                     }}
-                    placeholder="Nhập từ khóa (cả người + phòng)..."
-                    style={{
-                      flex: 1,
-                      padding: "8px 10px",
-                      borderRadius: 10,
-                      border: "1px solid rgba(0,0,0,.15)",
-                      outline: "none",
-                    }}
+                    placeholder="Nhập từ khóa..."
                     onKeyDown={(e) => {
                       if (e.key === "Enter") runMessageSearch(searchKeyword);
+                      if (e.key === "Escape") setSearchOpen(false);
                     }}
                 />
 
-                <button
-                    onClick={() => setSearchOpen(false)}
-                    style={{
-                      border: "none",
-                      background: "transparent",
-                      fontSize: 22,
-                      cursor: "pointer",
-                      lineHeight: 1,
-                    }}
-                    title="Đóng"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div style={{ padding: "10px 14px", fontSize: 13, opacity: 0.75 }}>
-                Tip: Ctrl/⌘ + K để mở. Nhấn Enter để search nhanh.
-                <span style={{ marginLeft: 12 }}>{searchResults.length} kết quả</span>
-              </div>
-
-              <div style={{ padding: 8, overflow: "auto" }}>
-                {searchResults.length === 0 && (
-                    <div style={{ padding: 14, opacity: 0.7 }}>
-                      Không có kết quả. Lưu ý: search dựa trên các cuộc trò chuyện đã load lịch sử.
-                    </div>
+                {/* clear */}
+                {!!searchKeyword && (
+                    <button
+                        className="msgSearchClear"
+                        onClick={() => {
+                          setSearchKeyword("");
+                          setSearchResults([]);
+                          setTimeout(() => {
+                            const el = document.getElementById("message-search-input") as HTMLInputElement | null;
+                            el?.focus();
+                          }, 0);
+                        }}
+                        title="Xóa"
+                    >
+                      ×
+                    </button>
                 )}
 
-                {searchResults.slice(0, 80).map((r, idx) => (
-                    <div
-                        key={`${r.conversation.type}-${r.conversation.name}-${r.messageId}-${idx}`}
-                        onClick={() => jumpToMessage(r.conversation, r.messageId)}
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          cursor: "pointer",
-                        }}
-                        onMouseEnter={(e) => {
-                          (e.currentTarget.style.background = "rgba(0,0,0,.04)");
-                        }}
-                        onMouseLeave={(e) => {
-                          (e.currentTarget.style.background = "transparent");
-                        }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                        <div style={{ minWidth: 0 }}>
-                      <span
-                          style={{
-                            fontSize: 12,
-                            padding: "2px 8px",
-                            borderRadius: 999,
-                            background: "rgba(0,0,0,.08)",
-                            marginRight: 8,
-                          }}
-                      >
-                        {r.conversation.type === 1 ? "Phòng" : "Người"}
-                      </span>
-                          <strong style={{ whiteSpace: "nowrap" }}>{r.conversation.name}</strong>
-                        </div>
-
-                        <div style={{ fontSize: 12, opacity: 0.7, whiteSpace: "nowrap" }}>
-                          {new Date(r.timestamp).toLocaleString("vi-VN")}
-                        </div>
-                      </div>
-
-                      <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.35 }}>
-                        <strong>{r.senderName}</strong>: {r.content}
-                      </div>
-                    </div>
-                ))}
+                <div className="msgSearchCount">{searchResults.length} kết quả</div>
               </div>
-            </div>
-          </div>
+
+              <div className="msgSearchList">
+                {searchResults.length === 0 ? (
+                    <div className="msgSearchEmpty">
+                      Không có kết quả.
+                    </div>
+                ) : (
+                    searchResults.slice(0, 80).map((r, idx) => (
+                        <div
+                            key={`${r.conversation.type}-${r.conversation.name}-${r.messageId}-${idx}`}
+                            className="msgSearchItem"
+                            onClick={() => jumpToMessage(r.conversation, r.messageId)}
+                            role="button"
+                            tabIndex={0}
+                        >
+                          <div className="msgSearchItemTop">
+                            <div className="msgSearchItemLeft">
+                  <span className="msgSearchPill">
+                    {r.conversation.type === 1 ? "Phòng" : "Người"}
+                  </span>
+                              <div className="msgSearchConvName">{r.conversation.name}</div>
+                            </div>
+
+                            <div className="msgSearchTime">
+                              {new Date(r.timestamp).toLocaleString("vi-VN")}
+                            </div>
+                          </div>
+
+                          <div className="msgSearchPreview">
+                            <strong>{r.senderName}</strong>: {r.content}
+                          </div>
+                        </div>
+                    ))
+                )}
+              </div>
+            </aside>
+          </>
       )}
+
 
       <div
         className={`sidebar-overlay ${sidebarOpen ? "active" : ""}`}
