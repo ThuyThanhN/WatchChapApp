@@ -1,0 +1,45 @@
+.wc-toast-wrapper {
+  pointer-events: auto;
+}
+
+.wc-toast {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  cursor: pointer;
+  border-radius: var(--wc-radius-md);
+  background: var(--wc-bg-main);
+  width: 320px;
+  max-width: calc(100vw - 32px);
+   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+
+.wc-toast-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wc-toast-content {
+  min-width: 0;
+}
+
+.wc-toast-title {
+  font-weight: 600;
+  color: var(--wc-text-main);
+}
+
+.wc-toast-message {
+  font-size: 13px;
+  color: var(--wc-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

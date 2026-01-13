@@ -10,6 +10,7 @@ import type { Conversation } from "../types/Conversation";
 import VoiceCall from "../components/VoiceCall";
 import { useSendMessage } from "../hooks/useSendMessage";
 import { useVoiceCall } from "../hooks/useVoiceCall";
+import { showChatToast } from "../utils/chatToast";
 
 const ChatApp = () => {
   const [currentUser, setCurrentUser] = useState(
@@ -22,6 +23,9 @@ const ChatApp = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userStatus, setUserStatus] = useState<boolean | null>(null);
   const { send } = useSendMessage(selected, currentUser);
+  const conversationsRef = useRef<Conversation[]>([]);
+
+
 
   const selectedRef = useRef<Conversation | null>(null);
   const searchKeywordRef = useRef<string>("");
@@ -298,6 +302,10 @@ const ChatApp = () => {
   }, [selected]);
 
   useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
+
+  useEffect(() => {
     if (!selected) return;
 
     // Online/offline cho chat cá nhân
@@ -530,6 +538,17 @@ const ChatApp = () => {
 
         if (!shouldAppend) {
           moveConversationToTop(conversationName, toLocalTime(createAt));
+
+          if (!isMine) {
+            showChatToast({
+              name,
+              message: mes,
+              conversationName,
+              conversations: conversationsRef.current,
+              setSelected,
+            });
+          }
+
           return;
         }
 
@@ -602,6 +621,7 @@ const ChatApp = () => {
       getRoomChatMes(selected.name, 1);
     }
   }, [selected]);
+
 
   return (
     <div className="chat-container">
