@@ -31,20 +31,7 @@ const ChatApp = () => {
   const searchKeywordRef = useRef<string>("");
 
   const callEndedProcessedRef = useRef(false);
-  const {
-    calling,
-    callEnded,
-    callChannel,
-    isIncomingCall,
-    incomingCallerName,
-    currentCall,
-    callAction,
-    initialRole,
-    startCall,
-    acceptCall,
-    rejectCall,
-    endCall,
-  } = useVoiceCall(currentUser, selected);
+  const {calling, callEnded, callChannel, isIncomingCall, incomingCallerName, currentCall, callAction, initialRole, startCall, acceptCall, rejectCall, endCall,} = useVoiceCall(currentUser, selected);
 
   const PIN_KEY = "pinned_messages_v1";
 
@@ -218,6 +205,54 @@ const ChatApp = () => {
     return "image";
   };
 
+  // Chuẩn hóa chuỗi để tìm kiếm (không phân biệt hoa thường + bỏ dấu)
+  const normalize = (s: string) =>
+      (s || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim();
+
+  // Tìm kiếm tin nhắn trên cache (người + phòng)
+  const runMessageSearch = (keyword: string) => {
+    const kw = normalize(keyword);
+    if (!kw) {
+      setSearchResults([]);
+      return;
+    }
+
+    const convs = conversationsRef.current;
+    const results: {
+      conversation: Conversation;
+      messageId: string;
+      senderName: string;
+      content: string;
+      timestamp: number;
+    }[] = [];
+
+    for (const conv of convs) {
+      const list = messageCacheRef.current[cacheKey(conv)] || [];
+
+      for (const m of list) {
+        const content = m.content || "";
+        if (!normalize(content).includes(kw)) continue;
+
+        results.push({
+          conversation: conv,
+          messageId: m.id,
+          senderName: m.sender === "user" ? "Bạn" : (m.name || "Unknown"),
+          content,
+          timestamp: m.timestamp,
+        });
+      }
+    }
+
+    // mới nhất lên đầu
+    results.sort((a, b) => b.timestamp - a.timestamp);
+    setSearchResults(results);
+  };
+
+
   // Xử lý tìm kiếm theo tên user
   const handleSearchUser = (username: string) => {
     const value = username.trim();
@@ -267,6 +302,25 @@ const ChatApp = () => {
     joinRoom(name);
     console.log("Đã gửi yêu cầu tham gia phòng:", name);
   };
+  // ====== SEARCH MESSAGE (GLOBAL) ======
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchResults, setSearchResults] = useState<
+      {
+        conversation: Conversation;
+        messageId: string;
+        senderName: string;
+        content: string;
+        timestamp: number;
+      }[]
+  >([]);
+  const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
+
+  // Cache message theo từng cuộc trò chuyện để search global (không cần backend)
+  const messageCacheRef = useRef<Record<string, Message[]>>({});
+  const cacheKey = (c: Conversation) => `${c.type}-${c.name}`;
+
+
 
   function renderCallMessage(content: string, sender: "user" | "other") {
     switch (content) {
@@ -349,6 +403,27 @@ const ChatApp = () => {
       default:
         return;
     }
+    // Ctrl/⌘ + K mở search tin nhắn
+    useEffect(() => {
+      const onKey = (e: KeyboardEvent) => {
+        const isK = e.key.toLowerCase() === "k";
+        if ((e.ctrlKey || e.metaKey) && isK) {
+          e.preventDefault();
+          setSearchOpen(true);
+          setTimeout(() => {
+            const el = document.getElementById("message-search-input") as HTMLInputElement | null;
+            el?.focus();
+          }, 0);
+        }
+        if (e.key === "Escape") {
+          setSearchOpen(false);
+        }
+      };
+
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, []);
+
 
     setMessages((prev) => [
       ...prev,
@@ -443,8 +518,8 @@ const ChatApp = () => {
         const history = msg.data.chatData;
         if (!Array.isArray(history)) return;
 
-        const mapped: Message[] = history.map((m: any, index: number) => ({
-          id: `${index}`,
+        const mapped: Message[] = history.map((m: any) => ({
+          id: String(m.id ?? `${m.createAt}-${m.name}-${m.mes}`),
           sender: m.name === currentUser ? "user" : "other",
           name: m.name,
           content: m.mes,
@@ -459,6 +534,9 @@ const ChatApp = () => {
         );
 
         setMessages(mapped);
+        // Cache tin nhắn của phòng để search global
+        messageCacheRef.current[cacheKey(current)] = mapped;
+
 
         const lastMsg = mapped[mapped.length - 1];
         if (lastMsg) {
@@ -477,11 +555,11 @@ const ChatApp = () => {
         const current = selectedRef.current;
         if (!current) return;
 
-        const mapped: Message[] = msg.data.map((m: any, index: number) => {
+        const mapped: Message[] = msg.data.map((m: any) => {
           const isMine = m.to === current.name;
 
           return {
-            id: `${index}`,
+            id: String(m.id ?? `${m.createAt}-${m.to}-${m.mes}`),
             sender: isMine ? "user" : "other",
             name: isMine ? currentUser : current.name,
             content: m.mes,
@@ -500,6 +578,9 @@ const ChatApp = () => {
           const withoutLocal = prev.filter((m) => !m.isLocal);
           return [...withoutLocal, ...mapped];
         });
+        // Cache tin nhắn chat cá nhân để search global
+        messageCacheRef.current[cacheKey(current)] = mapped;
+
 
         const lastMsg = mapped[mapped.length - 1];
 
@@ -524,10 +605,8 @@ const ChatApp = () => {
 
         const conversationName =
           type === 1
-            ? to                   // room
-            : isMine
-              ? to                 // người gửi
-              : name;              // người nhận
+              ? to : isMine
+              ? to  : name;              // người nhận
 
         // Chỉ append tin nhắn khi message thuộc đúng hộp thoại đang mở
         // Room: đang mở đúng room đó
@@ -552,17 +631,21 @@ const ChatApp = () => {
           return;
         }
 
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: String(id),
-            sender: isMine ? "user" : "other",
-            name,
-            content: mes,
-            timestamp: toLocalTime(createAt),
-            type: parseMessageType(mes),
-          },
-        ]);
+        const newMsg: Message = {
+          id: String(id),
+          sender: isMine ? "user" : "other",
+          name,
+          content: mes,
+          timestamp: toLocalTime(createAt),
+          type: parseMessageType(mes),
+        };
+
+        setMessages((prev) => [...prev, newMsg]);
+
+        // Cache cho conversation đang mở
+        const k = cacheKey(current);
+        messageCacheRef.current[k] = [...(messageCacheRef.current[k] || []), newMsg];
+
 
         moveConversationToTop(conversationName, toLocalTime(createAt));
       }
@@ -606,6 +689,36 @@ const ChatApp = () => {
     };
   }, []);
 
+  const jumpToMessage = (conv: Conversation, messageId: string) => {
+    // đóng modal
+    setSearchOpen(false);
+
+    // switch conversation
+    setSelected(conv);
+
+    // đợi UI load history xong rồi scroll
+    setTimeout(() => {
+      const el = document.getElementById(`msg-${messageId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        setHighlightMessageId(messageId);
+
+        // tự tắt highlight sau 2.5s
+        setTimeout(() => setHighlightMessageId(null), 2500);
+      }
+    }, 450);
+  };
+  const openSearchFromMenu = () => {
+    setSearchOpen(true);
+    // focus input search nếu bạn có id="message-search-input" trong modal
+    setTimeout(() => {
+      const el = document.getElementById("message-search-input") as HTMLInputElement | null;
+      el?.focus();
+    }, 0);
+  };
+
+
+
   // Load lịch sử chọn phòng
   useEffect(() => {
     if (!selected) return;
@@ -625,6 +738,144 @@ const ChatApp = () => {
 
   return (
     <div className="chat-container">
+
+      {/* ====== Modal Search Message (inline, no new file) ====== */}
+      {searchOpen && (
+          <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(0,0,0,.35)",
+                zIndex: 9999,
+              }}
+              onClick={() => setSearchOpen(false)}
+          >
+            <div
+                style={{
+                  width: "min(860px, calc(100% - 24px))",
+                  maxHeight: "80vh",
+                  background: "white",
+                  borderRadius: 14,
+                  boxShadow: "0 20px 60px rgba(0,0,0,.25)",
+                  position: "absolute",
+                  top: "10%",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  display: "flex",
+                  flexDirection: "column",
+                  overflow: "hidden",
+                }}
+                onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                  style={{
+                    padding: "12px 14px",
+                    borderBottom: "1px solid rgba(0,0,0,.08)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                  }}
+              >
+                <div style={{ fontWeight: 700 }}>Tìm kiếm tin nhắn</div>
+
+                <input
+                    id="message-search-input"
+                    value={searchKeyword}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setSearchKeyword(v);
+
+                      // debounce 200ms cho mượt
+                      (window as any).__msT && clearTimeout((window as any).__msT);
+                      (window as any).__msT = setTimeout(() => runMessageSearch(v), 200);
+                    }}
+                    placeholder="Nhập từ khóa (cả người + phòng)..."
+                    style={{
+                      flex: 1,
+                      padding: "8px 10px",
+                      borderRadius: 10,
+                      border: "1px solid rgba(0,0,0,.15)",
+                      outline: "none",
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") runMessageSearch(searchKeyword);
+                    }}
+                />
+
+                <button
+                    onClick={() => setSearchOpen(false)}
+                    style={{
+                      border: "none",
+                      background: "transparent",
+                      fontSize: 22,
+                      cursor: "pointer",
+                      lineHeight: 1,
+                    }}
+                    title="Đóng"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div style={{ padding: "10px 14px", fontSize: 13, opacity: 0.75 }}>
+                Tip: Ctrl/⌘ + K để mở. Nhấn Enter để search nhanh.
+                <span style={{ marginLeft: 12 }}>{searchResults.length} kết quả</span>
+              </div>
+
+              <div style={{ padding: 8, overflow: "auto" }}>
+                {searchResults.length === 0 && (
+                    <div style={{ padding: 14, opacity: 0.7 }}>
+                      Không có kết quả. Lưu ý: search dựa trên các cuộc trò chuyện đã load lịch sử.
+                    </div>
+                )}
+
+                {searchResults.slice(0, 80).map((r, idx) => (
+                    <div
+                        key={`${r.conversation.type}-${r.conversation.name}-${r.messageId}-${idx}`}
+                        onClick={() => jumpToMessage(r.conversation, r.messageId)}
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          cursor: "pointer",
+                        }}
+                        onMouseEnter={(e) => {
+                          (e.currentTarget.style.background = "rgba(0,0,0,.04)");
+                        }}
+                        onMouseLeave={(e) => {
+                          (e.currentTarget.style.background = "transparent");
+                        }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                        <div style={{ minWidth: 0 }}>
+                      <span
+                          style={{
+                            fontSize: 12,
+                            padding: "2px 8px",
+                            borderRadius: 999,
+                            background: "rgba(0,0,0,.08)",
+                            marginRight: 8,
+                          }}
+                      >
+                        {r.conversation.type === 1 ? "Phòng" : "Người"}
+                      </span>
+                          <strong style={{ whiteSpace: "nowrap" }}>{r.conversation.name}</strong>
+                        </div>
+
+                        <div style={{ fontSize: 12, opacity: 0.7, whiteSpace: "nowrap" }}>
+                          {new Date(r.timestamp).toLocaleString("vi-VN")}
+                        </div>
+                      </div>
+
+                      <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.35 }}>
+                        <strong>{r.senderName}</strong>: {r.content}
+                      </div>
+                    </div>
+                ))}
+              </div>
+            </div>
+          </div>
+      )}
+
       <div
         className={`sidebar-overlay ${sidebarOpen ? "active" : ""}`}
         onClick={() => setSidebarOpen(false)}
@@ -666,6 +917,8 @@ const ChatApp = () => {
         pinnedIds={pinnedIds}
         onTogglePin={togglePin}
         renderCallMessage={renderCallMessage}
+        highlightMessageId={highlightMessageId}
+        onOpenSearchMessage={openSearchFromMenu}
       />
 
       {(calling || initialRole === "caller") && (
