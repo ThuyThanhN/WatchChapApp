@@ -45,7 +45,24 @@ const ChatApp = () => {
       return {};
     }
   });
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchResults, setSearchResults] = useState<
+      {
+        conversation: Conversation;
+        messageId: string;
+        senderName: string;
+        content: string;
+        timestamp: number;
+      }[]
+  >([]);
+  const [highlightMessageId, setHighlightMessageId] = useState<string | null>(
+      null
+  );
 
+  // Cache message theo từng cuộc trò chuyện để search global (không cần backend)
+  const messageCacheRef = useRef<Record<string, Message[]>>({});
+  const cacheKey = (c: Conversation) => `${c.type}-${c.name}`;
   // Tạo màu từ tên người dùng
   const colorFromName = (name: string) => {
     let hash = 0;
@@ -303,25 +320,6 @@ const ChatApp = () => {
     joinRoom(name);
     console.log("Đã gửi yêu cầu tham gia phòng:", name);
   };
-  // ====== SEARCH MESSAGE (GLOBAL) ======
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchKeyword, setSearchKeyword] = useState("");
-  const [searchResults, setSearchResults] = useState<
-      {
-        conversation: Conversation;
-        messageId: string;
-        senderName: string;
-        content: string;
-        timestamp: number;
-      }[]
-  >([]);
-  const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
-
-  // Cache message theo từng cuộc trò chuyện để search global (không cần backend)
-  const messageCacheRef = useRef<Record<string, Message[]>>({});
-  const cacheKey = (c: Conversation) => `${c.type}-${c.name}`;
-
-
 
   function renderCallMessage(content: string, sender: "user" | "other") {
     switch (content) {
@@ -404,27 +402,6 @@ const ChatApp = () => {
       default:
         return;
     }
-    // Ctrl/⌘ + K mở search tin nhắn
-    useEffect(() => {
-      const onKey = (e: KeyboardEvent) => {
-        const isK = e.key.toLowerCase() === "k";
-        if ((e.ctrlKey || e.metaKey) && isK) {
-          e.preventDefault();
-          setSearchOpen(true);
-          setTimeout(() => {
-            const el = document.getElementById("message-search-input") as HTMLInputElement | null;
-            el?.focus();
-          }, 0);
-        }
-        if (e.key === "Escape") {
-          setSearchOpen(false);
-        }
-      };
-
-      window.addEventListener("keydown", onKey);
-      return () => window.removeEventListener("keydown", onKey);
-    }, []);
-
 
     setMessages((prev) => [
       ...prev,
@@ -609,9 +586,6 @@ const ChatApp = () => {
               ? to : isMine
               ? to  : name;              // người nhận
 
-        // Chỉ append tin nhắn khi message thuộc đúng hộp thoại đang mở
-        // Room: đang mở đúng room đó
-        // Chat cá nhân: đang mở đúng user đó
         const shouldAppend =
           (type === 1 && current.type === 1 && current.name === conversationName) ||
           (type !== 1 && current.name === conversationName);
@@ -740,7 +714,6 @@ const ChatApp = () => {
   return (
     <div className="chat-container">
 
-      {/* ====== Search Message Right Panel ====== */}
       {searchOpen && (
           <>
             {/* backdrop (click để đóng) */}
