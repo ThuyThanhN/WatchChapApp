@@ -354,7 +354,7 @@ const ChatArea = ({
 
       {/* Messages */}
       <div className="messages-area">
-        {!selected && (
+        {(!selected || messages.length ===0) && (
             <div className="empty-state">
               <div className="empty-title">Chưa có tin nhắn nào! </div>
               <div className="empty-sub">Hãy bắt đầu đoạn chat</div>
