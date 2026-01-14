@@ -252,6 +252,10 @@ const ChatApp = () => {
       const list = messageCacheRef.current[cacheKey(conv)] || [];
 
       for (const m of list) {
+
+        const isText = !m.type || m.type === "text";
+        if (!isText) continue;
+
         const content = m.content || "";
         if (!normalize(content).includes(kw)) continue;
 
