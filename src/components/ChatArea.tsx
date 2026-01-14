@@ -1,5 +1,5 @@
 import "../css/ChatArea.css";
-import {ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon, Mic, Square, Pin, ChevronDown, MoreHorizontal, Sun, Moon,} from "lucide-react";
+import {ImageIcon, Send, Menu, MoreVertical, LogOut, VideoIcon, Mic, Square, Pin, ChevronDown, MoreHorizontal, Sun, Moon,Search} from "lucide-react";
 import type { Message } from "../types/Message";
 import type { Conversation } from "../types/Conversation";
 import { useNavigate } from "react-router-dom";
@@ -29,6 +29,9 @@ type Props = {
   pinnedIds: string[];
   onTogglePin: (messageId: string) => void;
   renderCallMessage: (content: string, sender: "user" | "other") => string;
+  highlightMessageId?: string | null;
+  onOpenSearchMessage: () => void; // mở modal tìm kiếm tin nhắn
+
 };
 
 const ChatArea = ({
@@ -49,8 +52,11 @@ const ChatArea = ({
   onStartCall,
   pinnedIds,
   onTogglePin,
-   renderCallMessage
-}: Props) => {
+  renderCallMessage,
+  highlightMessageId,
+  onOpenSearchMessage,
+
+  }: Props) => {
   const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -262,12 +268,24 @@ const ChatArea = ({
             </button>
 
             {openMenu && (
-              <div className="header-dropdown">
-                <button onClick={handleLogout}>
-                  <LogOut size={16} /> <span>Đăng xuất</span>
-                </button>
-              </div>
+                <div className="header-dropdown">
+                  {/* Tìm kiếm tin nhắn */}
+                  <button
+                      onClick={() => {
+                        setOpenMenu(false);
+                        onOpenSearchMessage();
+                      }}
+                  >
+                    <Search size={16} /> <span>Tìm kiếm tin nhắn</span>
+                  </button>
+
+                  {/* Đăng xuất */}
+                  <button onClick={handleLogout}>
+                    <LogOut size={16} /> <span>Đăng xuất</span>
+                  </button>
+                </div>
             )}
+
           </div>
         </header>
       )}
@@ -361,117 +379,121 @@ const ChatArea = ({
             </div>
         )}
         {messages.map((m, index) => (
-            <div id={`msg-${m.id}`} key={`${m.id}-${index}`} className={`message-row ${m.sender}`}>
-            <div className="message-content">
-              <p className="sender-name">
-                {" "}
-                {m.sender === "user" ? "Bạn" : m.name}
-              </p>
+            <div
+                id={`msg-${m.id}`}
+                key={`${m.id}-${index}`}
+                className={`message-row ${m.sender} ${highlightMessageId === m.id ? "msg-highlight" : ""}`}
+            >
+              <div className="message-content">
+                <p className="sender-name">
+                  {" "}
+                  {m.sender === "user" ? "Bạn" : m.name}
+                </p>
 
-              <div className={`message-bubble ${m.sender}`}>
-                {m.type === "image" && (
-                  <img src={m.content} className="chat-image" />
-                )}
-                {m.type === "video" && (
-                  <video src={m.content} className="chat-video" controls />
-                )}
-
-                {m.type === "sticker" && (
-                  <img src={m.content} className="sticker-img" />
-                )}
-
-                {m.type === "voice" && (
-                  <audio controls className="chat-audio">
-                    <source src={m.content} type="audio/webm" />
-                  </audio>
-                )}
-
-                {m.type === "file" &&
-                  (() => {
-                    const parts = m.content.split("::");
-                    const fileName = parts[1] || "file";
-                    const url = parts.slice(3).join("::");
-
-                    const handleDownload = async () => {
-                      if (!url) return;
-
-                      const res = await fetch(url);
-                      if (!res.ok) {
-                        alert("Không tải được file (link lỗi).");
-                        return;
-                      }
-
-                      const blob = await res.blob();
-                      const blobUrl = URL.createObjectURL(blob);
-
-                      const a = document.createElement("a");
-                      a.href = blobUrl;
-                      a.download = fileName; // gợi ý tên file (Save As)
-                      document.body.appendChild(a);
-                      a.click();
-                      a.remove();
-                      URL.revokeObjectURL(blobUrl);
-                    };
-
-                    return (
-                      <div
-                        className="file-bubble"
-                        onClick={handleDownload}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        <div className="file-name">{fileName}</div>
-                        <div className="file-meta">Nhấn để tải</div>
-                      </div>
-                    );
-                  })()}
-
-                {m.type === "call" && (
-                  <div className={`call-message ${m.sender}`}>{renderCallMessage(m.content, m.sender)}</div>
-                )}
-
-                <div className="msgMore" onClick={(e) => e.stopPropagation()}>
-                  <button
-                      type="button"
-                      className="msgMoreBtn"
-                      onClick={() => setOpenMsgMenuId((cur) => (cur === m.id ? null : m.id))}
-                      title="Tùy chọn"
-                  >
-                    <MoreHorizontal size={18} />
-                  </button>
-
-                  {openMsgMenuId === m.id && (
-                      <div className="msgMenu">
-                        <button
-                            type="button"
-                            className="msgMenuItem"
-                            onClick={() => {
-                              onTogglePin(m.id);
-                              setOpenMsgMenuId(null);
-                            }}
-                        >
-                          <Pin size={16} />
-                          <span>{pinnedIds.includes(m.id) ? "Bỏ ghim" : "Ghim tin nhắn"}</span>
-                        </button>
-                      </div>
+                <div className={`message-bubble ${m.sender}`}>
+                  {m.type === "image" && (
+                      <img src={m.content} className="chat-image"/>
                   )}
+                  {m.type === "video" && (
+                      <video src={m.content} className="chat-video" controls/>
+                  )}
+
+                  {m.type === "sticker" && (
+                      <img src={m.content} className="sticker-img"/>
+                  )}
+
+                  {m.type === "voice" && (
+                      <audio controls className="chat-audio">
+                        <source src={m.content} type="audio/webm"/>
+                      </audio>
+                  )}
+
+                  {m.type === "file" &&
+                      (() => {
+                        const parts = m.content.split("::");
+                        const fileName = parts[1] || "file";
+                        const url = parts.slice(3).join("::");
+
+                        const handleDownload = async () => {
+                          if (!url) return;
+
+                          const res = await fetch(url);
+                          if (!res.ok) {
+                            alert("Không tải được file (link lỗi).");
+                            return;
+                          }
+
+                          const blob = await res.blob();
+                          const blobUrl = URL.createObjectURL(blob);
+
+                          const a = document.createElement("a");
+                          a.href = blobUrl;
+                          a.download = fileName; // gợi ý tên file (Save As)
+                          document.body.appendChild(a);
+                          a.click();
+                          a.remove();
+                          URL.revokeObjectURL(blobUrl);
+                        };
+
+                        return (
+                            <div
+                                className="file-bubble"
+                                onClick={handleDownload}
+                                role="button"
+                                tabIndex={0}
+                            >
+                              <div className="file-name">{fileName}</div>
+                              <div className="file-meta">Nhấn để tải</div>
+                            </div>
+                        );
+                      })()}
+
+                  {m.type === "call" && (
+                      <div className={`call-message ${m.sender}`}>{renderCallMessage(m.content, m.sender)}</div>
+                  )}
+
+                  <div className="msgMore" onClick={(e) => e.stopPropagation()}>
+                    <button
+                        type="button"
+                        className="msgMoreBtn"
+                        onClick={() => setOpenMsgMenuId((cur) => (cur === m.id ? null : m.id))}
+                        title="Tùy chọn"
+                    >
+                      <MoreHorizontal size={18}/>
+                    </button>
+
+                    {openMsgMenuId === m.id && (
+                        <div className="msgMenu">
+                          <button
+                              type="button"
+                              className="msgMenuItem"
+                              onClick={() => {
+                                onTogglePin(m.id);
+                                setOpenMsgMenuId(null);
+                              }}
+                          >
+                            <Pin size={16}/>
+                            <span>{pinnedIds.includes(m.id) ? "Bỏ ghim" : "Ghim tin nhắn"}</span>
+                          </button>
+                        </div>
+                    )}
+                  </div>
+
+                  {(!m.type || m.type === "text") && <p>{m.content}</p>}
+
+                  <span className="message-time">{formatTime(m.timestamp)}</span>
                 </div>
 
-                {(!m.type || m.type === "text") && <p>{m.content}</p>}
-
-                <span className="message-time">{formatTime(m.timestamp)}</span>
               </div>
-              
             </div>
-          </div>
         ))}
-        <div ref={bottomRef} />
+        <div ref={bottomRef}/>
       </div>
 
       {/* Input */}
       <div className="input-area">
         <input
-          type="file"
+            type="file"
           accept="image/*"
           hidden
           id="imageInput"
