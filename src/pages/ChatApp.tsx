@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { getSocket, subscribeMessage } from "../services/wsClient";
 import { sendChatToPeople, getUserList, getPeopleChatMes, } from "../services/chatApi";
 import { createRoom, joinRoom, getRoomChatMes } from "../services/roomApi";
@@ -13,7 +14,10 @@ import { useVoiceCall } from "../hooks/useVoiceCall";
 import { showChatToast } from "../utils/chatToast";
 import {Search} from "lucide-react";
 
+
 const ChatApp = () => {
+  const navigate = useNavigate();
+
   const [currentUser, setCurrentUser] = useState(
     localStorage.getItem("username") || ""
   );
@@ -450,7 +454,7 @@ const ChatApp = () => {
         console.log("RE_LOGIN thất bại:", msg?.mes);
         localStorage.removeItem("relogin_code");
         localStorage.removeItem("username");
-        window.location.href = "/login";
+        navigate("/login", { replace: true });
         return;
       }
       // GET_USER_LIST
@@ -585,10 +589,20 @@ const ChatApp = () => {
         const { id, name, to, mes, type, createAt } = msg.data;
         const isMine = name === currentUser;
 
-        const conversationName =
-          type === 1
-              ? to : isMine
-              ? to  : name;              // người nhận
+        let conversationName = "";
+        if (type === 1) {
+          // Tin nhắn trong nhóm -> tên hội thoại là tên phòng
+          conversationName = to;
+        } else {
+          // Chat cá nhân (type === 0)
+          if (isMine) {
+            // Mình gửi -> hội thoại là người nhận
+            conversationName = to;
+          } else {
+            // Người khác gửi -> hội thoại là người gửi
+            conversationName = name;
+          }
+        }
 
         const shouldAppend =
           (type === 1 && current.type === 1 && current.name === conversationName) ||
