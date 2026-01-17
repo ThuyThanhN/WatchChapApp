@@ -9,6 +9,11 @@ let isLoading = false;
 let isManualClose = false; 
 
 let loadingListener: ((loading: boolean) => void) | null = null;
+let onAuthExpired: (() => void) | null = null;
+
+export function subscribeAuth(cb: () => void) {
+  onAuthExpired = cb;
+}
 
 export function subscribeSocketLoading(cb: (loading: boolean) => void) {
   loadingListener = cb;
@@ -38,8 +43,8 @@ function onClose(event: CloseEvent) {
   }
 
   // Kiểm tra xem có đang ở trang login/signup không
-  const path = window.location.pathname;
-  if (path === "/login" || path === "/signup") {
+  const hash = window.location.hash;
+  if (hash === "#/login" || hash === "#/signup") {
     console.log("Đang ở trang login/signup - không reconnect");
     return;
   }
@@ -58,7 +63,10 @@ function onClose(event: CloseEvent) {
     console.error("Đã vượt quá số lần reconnect, chuyển về login");
     localStorage.removeItem("relogin_code");
     localStorage.removeItem("username");
-    window.location.href = "/login";
+   
+    if (onAuthExpired) {
+      onAuthExpired();
+    }
     return;
   }
 

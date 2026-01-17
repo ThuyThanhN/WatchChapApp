@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Route, Routes, Navigate } from "react-router-dom";
-import { getSocket, subscribeSocketLoading } from "./services/wsClient";
+import { Route, Routes, Navigate, useNavigate } from "react-router-dom";
+import { getSocket, subscribeSocketLoading, subscribeAuth } from "./services/wsClient";
 import SocketLoading from "./components/SocketLoading";
 
 import Signup from "./pages/Signup";
@@ -11,12 +11,19 @@ import "react-toastify/dist/ReactToastify.css";
 
 function App() {
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   // Mở socket ngay khi app load
   useEffect(() => {
     subscribeSocketLoading(setLoading);
     getSocket();
   }, []);
+
+  useEffect(() => {
+  return subscribeAuth(() => {
+    navigate("/login", { replace: true });
+  });
+}, []);
 
   // Kiểm tra theme khi app load
   useEffect(() => {
