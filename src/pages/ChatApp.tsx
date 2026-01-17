@@ -60,13 +60,11 @@ const ChatApp = () => {
         timestamp: number;
       }[]
   >([]);
-  const [highlightMessageId, setHighlightMessageId] = useState<string | null>(
-      null
-  );
 
-  // Cache message theo từng cuộc trò chuyện để search global (không cần backend)
+  // Cache message theo từng cuộc trò chuyện để search
   const messageCacheRef = useRef<Record<string, Message[]>>({});
   const cacheKey = (c: Conversation) => `${c.type}-${c.name}`;
+
   // Tạo màu từ tên người dùng
   const colorFromName = (name: string) => {
     let hash = 0;
@@ -165,7 +163,7 @@ const ChatApp = () => {
     const d = new Date(t);
     if (isNaN(d.getTime())) return Date.now();
 
-    // Backend trả UTC → cộng +7h cho VN
+    // Backend trả UTC cộng +7h cho VN
     const VN_OFFSET = 7 * 60 * 60 * 1000;
     return d.getTime() + VN_OFFSET;
   };
@@ -227,15 +225,11 @@ const ChatApp = () => {
     return "image";
   };
 
-  // Chuẩn hóa chuỗi để tìm kiếm (không phân biệt hoa thường + bỏ dấu)
+  // Chuẩn hóa chuỗi để tìm kiếm
   const normalize = (s: string) =>
-      (s || "")
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .trim();
+      (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
-  // Tìm kiếm tin nhắn trên cache (người + phòng)
+  // Tìm kiếm tin nhắn trên cache
   const runMessageSearch = (keyword: string) => {
     const kw = normalize(keyword);
     if (!kw) {
@@ -564,7 +558,7 @@ const ChatApp = () => {
           const withoutLocal = prev.filter((m) => !m.isLocal);
           return [...withoutLocal, ...mapped];
         });
-        // Cache tin nhắn chat cá nhân để search global
+        // Lưu tin nhắn vào cache
         messageCacheRef.current[cacheKey(current)] = mapped;
 
 
@@ -591,15 +585,15 @@ const ChatApp = () => {
 
         let conversationName = "";
         if (type === 1) {
-          // Tin nhắn trong nhóm -> tên hội thoại là tên phòng
+          // Tin nhắn trong nhóm tên hội thoại là tên phòng
           conversationName = to;
         } else {
           // Chat cá nhân (type === 0)
           if (isMine) {
-            // Mình gửi -> hội thoại là người nhận
+            // Mình gửi hội thoại là người nhận
             conversationName = to;
           } else {
-            // Người khác gửi -> hội thoại là người gửi
+            // Người khác gửi hội thoại là người gửi
             conversationName = name;
           }
         }
@@ -694,10 +688,7 @@ const ChatApp = () => {
       const el = document.getElementById(`msg-${messageId}`);
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
-        setHighlightMessageId(messageId);
 
-        // tự tắt highlight sau 2.5s
-        setTimeout(() => setHighlightMessageId(null), 2500);
       }
     }, 450);
   };
@@ -877,7 +868,6 @@ const ChatApp = () => {
         pinnedIds={pinnedIds}
         onTogglePin={togglePin}
         renderCallMessage={renderCallMessage}
-        highlightMessageId={highlightMessageId}
         onOpenSearchMessage={openSearchFromMenu}
       />
 

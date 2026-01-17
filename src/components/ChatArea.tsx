@@ -29,7 +29,6 @@ type Props = {
   pinnedIds: string[];
   onTogglePin: (messageId: string) => void;
   renderCallMessage: (content: string, sender: "user" | "other") => string;
-  highlightMessageId?: string | null;
   onOpenSearchMessage: () => void; // mở modal tìm kiếm tin nhắn
 
 };
@@ -53,7 +52,6 @@ const ChatArea = ({
   pinnedIds,
   onTogglePin,
   renderCallMessage,
-  highlightMessageId,
   onOpenSearchMessage,
 
   }: Props) => {
@@ -80,7 +78,7 @@ const ChatArea = ({
   const [openMsgMenuId, setOpenMsgMenuId] = useState<string | null>(null);
   const [openPinnedList, setOpenPinnedList] = useState(false);
 
-  //click ra ngoài đóng menu
+  //Đóng menu
   useEffect(() => {
     const onDocClick = () => {
       setOpenMsgMenuId(null);
@@ -100,14 +98,10 @@ const ChatArea = ({
   const formatTime = (ts: number) => {
     const date = new Date(ts);
     const now = new Date();
-
     const isToday = date.toDateString() === now.toDateString();
-
     const yesterday = new Date();
     yesterday.setDate(now.getDate() - 1);
-
     const isYesterday = date.toDateString() === yesterday.toDateString();
-
     const time = date.toLocaleTimeString("vi-VN", {
       hour: "2-digit",
       minute: "2-digit",
@@ -152,7 +146,7 @@ const ChatArea = ({
     }
   };
 
-  //bắt đầu ghi âm
+  //Bắt đầu ghi âm
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -382,7 +376,7 @@ const ChatArea = ({
             <div
                 id={`msg-${m.id}`}
                 key={`${m.id}-${index}`}
-                className={`message-row ${m.sender} ${highlightMessageId === m.id ? "msg-highlight" : ""}`}
+                className={`message-row ${m.sender} `}
             >
               <div className="message-content">
                 <p className="sender-name">
